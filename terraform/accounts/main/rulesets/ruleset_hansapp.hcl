@@ -2,7 +2,7 @@ locals {
   # hansapp: console 문서 이전 리다이렉트, API 서버 포트(운영 7443 / develop 8443)
   # origin 규칙은 대시보드에서 만들어 ref 가 자동 생성 값이다
 
-  zone = read_terragrunt_config(find_in_parent_folders("zone.hcl")).locals.zone_name
+  zone = "plzhans.com"
 
   rules = {
     redirect = [

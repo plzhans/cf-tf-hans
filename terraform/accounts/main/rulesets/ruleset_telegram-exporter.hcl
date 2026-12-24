@@ -1,7 +1,7 @@
 locals {
   # telegram-exporter.plzhans.com (GitHub Pages). 캐시 룰셋 이름은 예전 그대로 둔다
 
-  zone = read_terragrunt_config(find_in_parent_folders("zone.hcl")).locals.zone_name
+  zone = "plzhans.com"
 
   rulesets = {
     cache = {

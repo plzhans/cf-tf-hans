@@ -1,7 +1,7 @@
 locals {
   # plzhans.com 랜딩과 blog.plzhans.com (둘 다 hans-blog 저장소)
 
-  zone = read_terragrunt_config(find_in_parent_folders("zone.hcl")).locals.zone_name
+  zone = "plzhans.com"
 
   # redirect 등 phase 안에서 다른 파일보다 앞에 둔다
   order = 10

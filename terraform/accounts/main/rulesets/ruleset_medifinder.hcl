@@ -1,8 +1,11 @@
 locals {
-  app  = read_terragrunt_config(find_in_parent_folders("app.hcl")).locals
-  zone = local.app.zone_name
+  zone = "medifinder.kr"
 
-  ua = "lower(http.user_agent)"
+  # 봇 차단 예외로 둘 내 API·모니터링 User-Agent (소문자, 부분 일치)
+  allowed_user_agents = []
+
+  # 속도 제한 기준. 정적 파일(경로에 . 포함)과 검증된 봇은 세지 않는다. Free: 10초 / IP / 10초 차단 고정
+  requests_per_10s = 20
 
   # Exa 는 검색엔진 크롤러(ExaSearchBot) / AI Assistant(ExaUser) 로,
   # meta-webindexer 는 Page Preview 로 분류돼 카테고리로는 안 걸린다 (2026-12 트래픽의 90% 이상)
@@ -22,15 +25,13 @@ locals {
     "go-http-client", "libwww-perl", "node-fetch", "axios/", "java/",
   ]
 
-  any_of = { for k, list in {
-    blocked  = local.blocked_bots
-    search   = local.search_engines
-    scrapers = local.scrapers
-    allowed  = local.app.allowed_user_agents
-  } : k => join(" or ", [for s in list : "${local.ua} contains \"${s}\""]) }
+  # 목록 → Cloudflare 식 '(lower(http.user_agent) contains "a" or ... contains "b")'. Free 는 정규식(matches)을 못 써서 하나씩 잇는다
+  blocked_ua  = join(" or ", formatlist("lower(http.user_agent) contains \"%s\"", local.blocked_bots))
+  search_ua   = join(" or ", formatlist("lower(http.user_agent) contains \"%s\"", local.search_engines))
+  scrapers_ua = join(" or ", formatlist("lower(http.user_agent) contains \"%s\"", local.scrapers))
 
-  not_allowed = length(local.app.allowed_user_agents) == 0 ? "" : " and not (${local.any_of.allowed})"
-
+  # 예외 UA 가 있을 때만 1·3번 규칙 끝에 ' and not (...)' 를 붙인다
+  except_allowed = length(local.allowed_user_agents) == 0 ? "" : " and not (${join(" or ", formatlist("lower(http.user_agent) contains \"%s\"", local.allowed_user_agents))})"
 
   rulesets = {
     waf = {
@@ -46,21 +47,21 @@ locals {
       {
         ref         = "block_ai_seo_bots"
         description = "AI 학습·AI 검색·SEO 봇"
-        expression  = "((${local.any_of.blocked}) or (cf.verified_bot_category in {\"AI Crawler\" \"AI Search\" \"Search Engine Optimization\"} and not (${local.any_of.search})))${local.not_allowed}"
+        expression  = "((${local.blocked_ua}) or (cf.verified_bot_category in {\"AI Crawler\" \"AI Search\" \"Search Engine Optimization\"} and not (${local.search_ua})))${local.except_allowed}"
         action      = "block"
         enabled     = true
       },
       {
         ref         = "block_fake_search_engines"
         description = "검색엔진 사칭 (UA 는 검색엔진, 검증된 봇 아님)"
-        expression  = "(${local.any_of.search}) and not cf.client.bot"
+        expression  = "(${local.search_ua}) and not cf.client.bot"
         action      = "block"
         enabled     = true
       },
       {
         ref         = "block_scrapers"
         description = "스크래핑 라이브러리 UA, 빈 UA"
-        expression  = "((${local.any_of.scrapers}) or http.user_agent eq \"\")${local.not_allowed}"
+        expression  = "((${local.scrapers_ua}) or http.user_agent eq \"\")${local.except_allowed}"
         action      = "block"
         enabled     = true
       },
@@ -75,7 +76,7 @@ locals {
         ratelimit = {
           characteristics     = ["ip.src", "cf.colo.id"]
           period              = 10
-          requests_per_period = local.app.rate_limit.requests_per_10s
+          requests_per_period = local.requests_per_10s
           mitigation_timeout  = 10
         }
       },

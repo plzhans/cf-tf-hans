@@ -1,17 +1,5 @@
-include "root" { path = find_in_parent_folders("root.hcl") }
-include "cloudflare" { path = find_in_parent_folders("cloudflare.hcl") }
-
 locals {
-  layer = read_terragrunt_config(find_in_parent_folders("app.hcl")).locals
-  zone  = local.layer.zone_name
-}
-
-terraform {
-  source = "${find_in_parent_folders("catalog/modules")}//cloudflare/dns-records"
-}
-
-inputs = {
-  zone_name = local.zone
+  zone = "plzhans.com"
 
   records = {
     api           = { name = "api.${local.zone}", type = "A", content = "<HANSAPP_SERVER_IP>", proxied = true }
