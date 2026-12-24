@@ -5,7 +5,6 @@
 - **대상:** [medifinder.kr](https://medifinder.kr), [plzhans.com](https://plzhans.com)
 - **로컬:** `.env` + `make`로 검증·plan
 - **적용:** GitHub Actions CI
-- **구현 설명:** [DEVELOP.md](DEVELOP.md)
 
 | 도구 | 버전 |
 |---|---|
