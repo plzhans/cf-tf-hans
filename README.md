@@ -18,20 +18,20 @@
 
 ## Structure
 
-```
-terraform/
-├── accounts/main/
-│   ├── account.hcl      # 계정 공통 값 (지출 기준, 알림 금액)
-│   ├── r2/              # state 버킷
-│   ├── dns/             # DNS 레코드
-│   ├── rulesets/        # WAF, 속도 제한, 리디렉트 등 룰셋
-│   ├── settings/        # 존 설정
-│   ├── bots/            # AI 봇 차단
-│   ├── notifications/   # 예산 알림
-│   ├── spend/           # 지출 정책
-│   └── workers/         # Worker 커스텀 도메인, 라우트
-└── catalog/modules/cloudflare/   # 모듈
-```
+`terraform/accounts/main/` 아래 폴더 단위로 관리한다. 계정 공통 값(지출 기준, 알림 금액)은 `account.hcl`에 있다.
+
+| 폴더 | 관리 대상 | 요금 |
+|---|---|---|
+| `r2` | state 버킷 | 무료 (R2 무료 한도 10GB 안, 넘으면 종량제) |
+| `dns` | DNS 레코드 | 무료 |
+| `rulesets` | WAF, 속도 제한, 리디렉트 등 룰셋 | 무료 (Free 플랜 한도: WAF 커스텀 5개, 속도 제한 1개) |
+| `settings` | 존 설정 | 무료 |
+| `bots` | AI 봇 차단 | 무료 |
+| `notifications` | 예산 알림 | 무료 |
+| `spend` | 지출 정책 | 무료 (Workers Paid 에서 의미 있음) |
+| `workers` | Worker 커스텀 도메인, 라우트 | 무료 (하루 10만 요청). Workers Paid 전환 예정: 월 $5 + 초과분 |
+
+모듈은 `terraform/catalog/modules/cloudflare/`에 있다.
 
 ## Security Policy
 
