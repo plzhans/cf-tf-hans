@@ -59,19 +59,14 @@ jobs:
           {
             echo "## terraform plan"
             echo '```'
-            grep -E 'Plan:|No changes\.|Error|must be replaced|will be destroyed|Check block assertion failed' plan.log || echo "(plan.log 아티팩트 확인)"
+            grep -E 'Plan:|No changes\.|Error|must be replaced|will be destroyed|Check block assertion failed' plan.log || echo "(plan 단계 로그 확인)"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if grep -qE 'must be replaced|will be destroyed' plan.log; then
             echo "::warning::plan 에 destroy / replace 가 있다. apply 승인 전에 plan.log 확인 (spend 유닛은 값이 바뀌면 replace 가 정상)"
           fi
 
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: plan-log
-          path: plan.log
-          retention-days: 7
+      # plan.log 는 아티팩트로 올리지 않는다: 공개 저장소라 누구나 받을 수 있고, 로그 마스킹(***)이 파일에는 적용되지 않는다
 
   apply:
     name: "tf:apply"
