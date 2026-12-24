@@ -40,6 +40,9 @@ jobs:
       AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       SPEND_ALERT_EMAILS: ${{ secrets.SPEND_ALERT_EMAILS }}
+      HANSAPP_SERVER_IP: ${{ secrets.HANSAPP_SERVER_IP }}
+      HANSAPP_PRIVATE_IP: ${{ secrets.HANSAPP_PRIVATE_IP }}
+      MEDIFINDER_API_IP: ${{ secrets.MEDIFINDER_API_IP }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-tools
@@ -85,6 +88,9 @@ jobs:
       AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       SPEND_ALERT_EMAILS: ${{ secrets.SPEND_ALERT_EMAILS }}
+      HANSAPP_SERVER_IP: ${{ secrets.HANSAPP_SERVER_IP }}
+      HANSAPP_PRIVATE_IP: ${{ secrets.HANSAPP_PRIVATE_IP }}
+      MEDIFINDER_API_IP: ${{ secrets.MEDIFINDER_API_IP }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-tools
