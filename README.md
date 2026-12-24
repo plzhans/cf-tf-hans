@@ -9,9 +9,7 @@
 
 ## 1. 구성
 
-`terraform/accounts/main/<유닛>/` 마다 state 하나. 유닛이 폴더 안의 `<접두사>_<카테고리>.hcl`을 모아 적용한다.
-
-| 유닛 | 관리하는 것 |
+| 폴더 (`terraform/accounts/main/`) | 관리하는 것 |
 |---|---|
 | `r2` | state 버킷 |
 | `dns` | DNS 레코드 |
@@ -22,7 +20,7 @@
 | `spend` | 지출 정책 |
 | `workers` | Worker 커스텀 도메인, 라우트 |
 
-계정 단위 값(지출 기준, 알림 금액, 메일)은 [account.hcl](terraform/accounts/main/account.hcl)에 있다.
+지출 기준, 알림 금액은 [account.hcl](terraform/accounts/main/account.hcl)에서 바꾼다.
 
 ## 2. 보호 정책
 
