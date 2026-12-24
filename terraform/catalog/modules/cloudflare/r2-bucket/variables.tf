@@ -13,10 +13,3 @@ variable "location" {
   type        = string
   default     = null
 }
-
-variable "import_existing" {
-  description = "이미 있는 버킷을 가져온다"
-  type        = bool
-  default     = false
-  nullable    = false
-}

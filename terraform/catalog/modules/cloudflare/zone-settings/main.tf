@@ -11,14 +11,6 @@ locals {
   zone_ids   = { for z, d in data.cloudflare_zone.this : z => d.zone_id }
 }
 
-# 존 설정은 항상 있으므로 전부 가져온다
-import {
-  for_each = var.settings
-
-  to = cloudflare_zone_setting.this[each.key]
-  id = "${local.zone_ids[each.value.zone_name]}/${each.value.setting_id}"
-}
-
 resource "cloudflare_zone_setting" "this" {
   for_each = var.settings
 
