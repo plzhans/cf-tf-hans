@@ -15,6 +15,7 @@ tf-validate: check-working-dir
 	terraform fmt -check -diff -recursive $(WORKING_DIR)
 	terragrunt hcl fmt --check --diff --working-dir $(WORKING_DIR)
 	@set -e; export CLOUDFLARE_ACCOUNT_ID=$${CLOUDFLARE_ACCOUNT_ID:-00000000000000000000000000000000}; \
+	export HANSAPP_SERVER_IP=$${HANSAPP_SERVER_IP:-192.0.2.1} HANSAPP_PRIVATE_IP=$${HANSAPP_PRIVATE_IP:-192.0.2.2} MEDIFINDER_API_IP=$${MEDIFINDER_API_IP:-192.0.2.3}; \
 	terragrunt run --all --non-interactive --working-dir $(WORKING_DIR) -- init -backend=false; \
 	terragrunt run --all --non-interactive --no-auto-init --working-dir $(WORKING_DIR) -- validate
 
@@ -39,6 +40,7 @@ tf-apply: tf-init
 LOCK_PLATFORMS = -platform=linux_amd64 -platform=darwin_arm64 -platform=darwin_amd64
 tf-lock: check-working-dir
 	@set -e; export CLOUDFLARE_ACCOUNT_ID=$${CLOUDFLARE_ACCOUNT_ID:-00000000000000000000000000000000}; \
+	export HANSAPP_SERVER_IP=$${HANSAPP_SERVER_IP:-192.0.2.1} HANSAPP_PRIVATE_IP=$${HANSAPP_PRIVATE_IP:-192.0.2.2} MEDIFINDER_API_IP=$${MEDIFINDER_API_IP:-192.0.2.3}; \
 	for d in $$(find $(WORKING_DIR) -name terragrunt.hcl -not -path "*/.terragrunt-cache/*" -exec dirname {} \; | sort); do \
 		echo "== $${d#$(WORKING_DIR)/}"; \
 		terragrunt run --non-interactive --working-dir $$d -- init -backend=false -upgrade >/dev/null; \
