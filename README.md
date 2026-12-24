@@ -1,6 +1,11 @@
 # cf-tf-hans
 
 [![terraform](https://github.com/plzhans/cf-tf-hans/actions/workflows/terraform.yml/badge.svg)](https://github.com/plzhans/cf-tf-hans/actions/workflows/terraform.yml)
+[![Terraform](https://img.shields.io/badge/Terraform-1.17.3-844FBA?logo=terraform&logoColor=white)](https://developer.hashicorp.com/terraform)
+[![Terragrunt](https://img.shields.io/badge/Terragrunt-1.2.4-5C4EE5)](https://terragrunt.gruntwork.io)
+[![Cloudflare provider](https://img.shields.io/badge/cloudflare%2Fcloudflare-5.30.0-F38020?logo=cloudflare&logoColor=white)](https://registry.terraform.io/providers/cloudflare/cloudflare/latest)
+[![State: R2](https://img.shields.io/badge/state-Cloudflare%20R2-F38020?logo=cloudflare&logoColor=white)](https://developers.cloudflare.com/r2/)
+[![Last commit](https://img.shields.io/github/last-commit/plzhans/cf-tf-hans)](https://github.com/plzhans/cf-tf-hans/commits/main)
 
 개인 사이트의 [Cloudflare](https://www.cloudflare.com) 인프라 설정을 보관하고 관리하기 위한 Terraform 프로젝트다. 아래 웹사이트의 인프라를 Terraform 으로 관리한다.
 
