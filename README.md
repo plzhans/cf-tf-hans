@@ -58,7 +58,3 @@ make tf-apply WORKING_DIR=rulesets      # 급할 때만
 
 push 하면 검증, main 이면 plan, GitHub `production` 환경에서 승인하면 apply.
 인증은 GitHub Secrets 에 넣은 토큰을 쓴다 (`.env`의 토큰을 바꾸면 같이 바꾼다).
-
-## 4. 현재 상태 (2026-12-25)
-
-지출 정책 apply 만 승인 대기. 나머지는 plan 변경 없음.
