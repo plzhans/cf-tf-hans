@@ -72,11 +72,11 @@ make tf-test WORKING_DIR=terraform/catalog/modules
 
 ## 현재 상태 (2026-12-25)
 
-지출 정책 apply 만 승인 대기. 나머지는 plan 변경 없음.
+전체 적용 완료, plan 변경 없음. 지출 정책 `Workers overage block`은 2026-12-25 CI apply 로 생성 (무료 플랜에서도 생성됨).
 
 ## 할 일
 
-- [ ] CI 에서 지출 정책 apply 승인
+- [x] CI 에서 지출 정책 apply 승인 (2026-12-25)
 - [ ] Workers Paid 결제
 - [ ] 이전 토큰 폐기, 토큰 권한 줄이기 (필요 권한: DEVELOP.md)
 - [ ] Search Console, 네이버 서치어드바이저 수집 테스트
@@ -145,3 +145,4 @@ R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰�
 | 2026-12-25 | README 간소화 |
 | 2026-12-25 | README 에서 할 일·변경 이력을 DEVELOP.md 로 옮김 |
 | 2026-12-25 | README 의 현재 상태도 DEVELOP.md 로 |
+| 2026-12-25 | 지출 정책 CI apply 로 생성. 공개 저장소 git 이력에서 개인 정보(계정 이름, 개인 레코드 이름 등) 제거 후 강제 push |
