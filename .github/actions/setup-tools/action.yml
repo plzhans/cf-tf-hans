@@ -1,0 +1,62 @@
+name: Setup terraform / terragrunt
+description: .terraform-version / .terragrunt-version 기준으로 바이너리 설치 (버전 파일이 바뀌면 캐시 갱신)
+
+runs:
+  using: composite
+  steps:
+    - name: Read versions
+      id: ver
+      shell: bash
+      run: |
+        echo "tf=$(cat .terraform-version)" >> "$GITHUB_OUTPUT"
+        echo "tg=$(cat .terragrunt-version)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache binaries
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ github.workspace }}/.ci-bin
+        key: tf-tg-bin-${{ runner.os }}-${{ runner.arch }}-${{ steps.ver.outputs.tf }}-${{ steps.ver.outputs.tg }}
+
+    - name: Install
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p .ci-bin
+        # lock 은 linux_amd64, darwin_arm64, darwin_amd64 (make tf-lock). 러너는 ubuntu-24.04 (x64)
+        case "${{ runner.arch }}" in
+          X64) arch=amd64 ;;
+          *) echo "unsupported runner arch: ${{ runner.arch }} (lock 에 없는 플랫폼)" >&2; exit 1 ;;
+        esac
+        curl -fsSL -o /tmp/tf.zip "https://releases.hashicorp.com/terraform/${{ steps.ver.outputs.tf }}/terraform_${{ steps.ver.outputs.tf }}_linux_${arch}.zip"
+        unzip -o -q /tmp/tf.zip terraform -d .ci-bin
+        curl -fsSL -o .ci-bin/terragrunt "https://github.com/gruntwork-io/terragrunt/releases/download/v${{ steps.ver.outputs.tg }}/terragrunt_linux_${arch}"
+        chmod +x .ci-bin/terragrunt
+
+    - name: Add to PATH
+      shell: bash
+      run: |
+        echo "${{ github.workspace }}/.ci-bin" >> "$GITHUB_PATH"
+        "${{ github.workspace }}/.ci-bin/terraform" -version
+        "${{ github.workspace }}/.ci-bin/terragrunt" --version
+
+    # spend 유닛 훅(spend_policy.py)이 python3 표준 라이브러리만 쓴다. ubuntu 러너에 기본으로 있다
+    - name: Check python3
+      shell: bash
+      run: python3 --version
+
+    # terragrunt 캐시 서버라 run --all 병렬 init 에도 안전
+    - name: Enable provider cache
+      shell: bash
+      run: |
+        echo "TG_PROVIDER_CACHE=1" >> "$GITHUB_ENV"
+        echo "TG_PROVIDER_CACHE_DIR=${{ runner.temp }}/tg-providers" >> "$GITHUB_ENV"
+
+    - name: Cache providers
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/tg-providers
+        key: tg-providers-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('terraform/**/.terraform.lock.hcl') }}
+        restore-keys: |
+          tg-providers-${{ runner.os }}-

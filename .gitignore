@@ -35,3 +35,6 @@ temp/
 ._*
 .idea/
 *.swp
+
+# CI 바이너리 캐시
+.ci-bin/

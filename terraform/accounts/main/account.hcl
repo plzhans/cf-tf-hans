@@ -5,10 +5,10 @@ locals {
   state_bucket = coalesce(get_env("STATE_BUCKET", ""), "cf-tf-hans-tfstate")
 
   # 지출 정책 (2026-12-24 사용자 결정: 초과 요금이 생기면 바로 차단). provider 에 리소스가 없어
-  # scripts/spend-policies.sh 가 이 값을 읽어 cf CLI 로 만든다. Workers Paid 기본료($5)를 뺀 초과 요금 기준, 단위 센트
+  # spend/ 유닛이 REST API 훅(terraform_data)으로 만든다. key = state 주소. Workers Paid 기본료($5)를 뺀 초과 요금 기준, 단위 센트
   #   action: usage_block = Workers·Durable Objects 실행을 멈춤 (계정 전체), notification = 메일만
   spend_policies = [
-    { name = "Workers overage block", product = "workers", threshold_cents = 1, action = "usage_block" },
+    { key = "workers_block", name = "Workers overage block", product = "workers", threshold_cents = 1, action = "usage_block" },
   ]
 
   # 예산 알림 (notifications/notification_billing.hcl). 이번 달 총 지출이 각 금액(달러)에 닿을 때마다 메일. 차단은 하지 않는다.
