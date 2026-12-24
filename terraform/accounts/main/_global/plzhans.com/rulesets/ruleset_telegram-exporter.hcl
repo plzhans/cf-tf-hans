@@ -1,10 +1,17 @@
 locals {
+  # telegram-exporter.plzhans.com (GitHub Pages). 캐시 룰셋 이름은 예전 그대로 둔다
+
   zone = read_terragrunt_config(find_in_parent_folders("zone.hcl")).locals.zone_name
 
-  ruleset = {
-    name        = "blog.plzhans.com cache rules (terraform managed)"
-    description = "blog.plzhans.com 정적 자산 캐시 기간 설정. terraform/caching/variables.tf의 cache_immutable_*, cache_static_*로 관리"
-    rules = [
+  rulesets = {
+    cache = {
+      name        = "blog.plzhans.com cache rules (terraform managed)"
+      description = "blog.plzhans.com 정적 자산 캐시 기간 설정. terraform/caching/variables.tf의 cache_immutable_*, cache_static_*로 관리"
+    }
+  }
+
+  rules = {
+    cache = [
       {
         ref         = "telegram-exporter-html-pages"
         description = "[telegram-exporter-html-pages] HTML 페이지(확장자 없는 clean URL)를 엣지에서 10분 캐싱 - Cloudflare 기본값은 HTML 미캐시라 매 요청이 origin(GitHub Pages)까지 왕복한다(cf-cache-status: DYNAMIC). 랜딩 15개 언어판(/ , /en-us/ …)과 앱 셸(/run/)이 대상. 경로 접두사가 아니라 확장자 유무로 판별해 에셋과 절대 안 겹치게 함. edge_ttl 은 origin 의 Cache-Control 을 따르지 않고 600초로 직접 고정 - origin 이 바뀌어도 의도한 수명이 안 흔들린다. 릴리스 뒤에는 deploy.yml 이 캐시를 퍼지하므로 곧바로 새 판이 보인다 - 퍼지가 없으면 최대 10분간 이전 문서가 나갔다."
@@ -58,7 +65,48 @@ locals {
             mode    = "override_origin"
           }
         }
-      }
+      },
+    ]
+    transform = [
+      {
+        ref         = "security-headers-telegram-exporter"
+        description = "[security-headers-telegram-exporter] telegram-exporter.plzhans.com - meta 로는 못 거는 헤더만 채운다"
+        enabled     = true
+        expression  = "(http.host eq \"telegram-exporter.${local.zone}\")"
+        action      = "rewrite"
+        action_parameters = {
+          headers = {
+            Content-Security-Policy = {
+              operation = "set"
+              value     = "frame-ancestors 'none'"
+            }
+            Cross-Origin-Opener-Policy = {
+              operation = "set"
+              value     = "same-origin"
+            }
+            Permissions-Policy = {
+              operation = "set"
+              value     = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+            }
+            Referrer-Policy = {
+              operation = "set"
+              value     = "no-referrer"
+            }
+            Strict-Transport-Security = {
+              operation = "set"
+              value     = "max-age=31536000; includeSubDomains"
+            }
+            X-Content-Type-Options = {
+              operation = "set"
+              value     = "nosniff"
+            }
+            X-Frame-Options = {
+              operation = "set"
+              value     = "DENY"
+            }
+          }
+        }
+      },
     ]
   }
 }

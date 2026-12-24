@@ -1,25 +1,11 @@
 locals {
+  # hansapp: console 문서 이전 리다이렉트, API 서버 포트(운영 7443 / develop 8443)
+  # origin 규칙은 대시보드에서 만들어 ref 가 자동 생성 값이다
+
   zone = read_terragrunt_config(find_in_parent_folders("zone.hcl")).locals.zone_name
 
-  ruleset = {
-    name = "default"
-    rules = [
-      {
-        ref         = "www-to-apex"
-        description = "[www-to-apex] www.plzhans.com을 plzhans.com(비-www)으로 301 리다이렉트 - canonical/OG/JSON-LD가 전부 비-www 기준이라 도메인 통일"
-        enabled     = true
-        expression  = "(http.host eq \"www.${local.zone}\")"
-        action      = "redirect"
-        action_parameters = {
-          from_value = {
-            preserve_query_string = true
-            status_code           = 301
-            target_url = {
-              expression = "concat(\"https://${local.zone}\", http.request.uri.path)"
-            }
-          }
-        }
-      },
+  rules = {
+    redirect = [
       {
         ref         = "console-docs-to-root"
         description = "[console-docs-to-root] console.plzhans.com/docs* 를 plzhans.com/docs* 로 301 - 문서를 콘솔 밑에서 루트 도메인으로 옮겼다. 콘솔 시절 주소가 색인되어 있고 외부 링크도 남아 있어 끊지 않고 넘긴다. 리다이렉트 규칙은 워커 라우팅보다 먼저 돌아서, 이 규칙이 켜지면 console.plzhans.com/docs* Route 는 더 이상 타지 않는다(그 Route 는 확인 후 수동으로 지운다)."
@@ -51,7 +37,33 @@ locals {
             }
           }
         }
-      }
+      },
+    ]
+    origin = [
+      {
+        ref         = "4b53705aa3824cc7bb876ff6f838303a"
+        description = "production-hansapp-api -> 7443"
+        enabled     = true
+        expression  = "(http.host eq \"api.${local.zone}\")"
+        action      = "route"
+        action_parameters = {
+          origin = {
+            port = 7443
+          }
+        }
+      },
+      {
+        ref         = "c0d39013e7c34dbf8239220106be39fd"
+        description = "develop-hansapp-api -> 8443"
+        enabled     = true
+        expression  = "(http.host eq \"develop-api.${local.zone}\")"
+        action      = "route"
+        action_parameters = {
+          origin = {
+            port = 8443
+          }
+        }
+      },
     ]
   }
 }
