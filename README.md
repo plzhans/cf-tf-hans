@@ -16,10 +16,10 @@
 | 유닛 | 모듈 | 내용 |
 |---|---|---|
 | `_global/state-bucket` | r2-bucket | state 버킷 (import, prevent_destroy) |
-| `_global/plzhans.com/rulesets` | rulesets | `phases/`: redirect, headers, cache, config, origin |
+| `_global/plzhans.com/rulesets` | rulesets | `ruleset_hansapp`, `ruleset_landing`, `ruleset_telegram-exporter` (redirect, transform, cache, config, origin) |
 | `_global/plzhans.com/settings` | zone-settings | always_use_https, ipv6, replace_insecure_js, ssl |
 | `medifinder/dns` | dns-records | api, local, 인증 TXT |
-| `medifinder/rulesets` | rulesets | `phases/`: firewall_custom, ratelimit, config, redirect |
+| `medifinder/rulesets` | rulesets | `ruleset_medifinder` (waf, ratelimit, config, redirect) |
 | `medifinder/settings` | zone-settings | ipv6, replace_insecure_js |
 | `medifinder/workers` | workers-domains | web 커스텀 도메인, sitemap 라우트 |
 | `hansapp/dns` | dns-records | api, admin, batch, local, docs-api 레코드 |
@@ -102,7 +102,7 @@ Worker 실행 요청은 정적 파일(`/assets/...`)을 뺀 페이지 요청과 
 
 ## 차단 규칙
 
-[http_request_firewall_custom](terraform/accounts/main/medifinder/rulesets/phases/http_request_firewall_custom.hcl) (Free 최대 5개 중 3개 사용):
+http_request_firewall_custom: [ruleset_medifinder.hcl](terraform/accounts/main/medifinder/rulesets/ruleset_medifinder.hcl)의 `waf` (Free 최대 5개 중 3개 사용):
 
 | 순서 | ref | 대상 | 동작 |
 |---|---|---|---|
@@ -112,7 +112,7 @@ Worker 실행 요청은 정적 파일(`/assets/...`)을 뺀 페이지 요청과 
 
 예외 UA는 [app.hcl](terraform/accounts/main/medifinder/app.hcl) `allowed_user_agents` (1, 3번에서 뺀다).
 
-[http_ratelimit](terraform/accounts/main/medifinder/rulesets/phases/http_ratelimit.hcl) (Free 1개): 검증된 봇이 아니고 경로에 `.`이 없는(페이지) 요청을 IP당 10초 20회 넘으면 10초 차단.
+http_ratelimit: 같은 파일의 `ratelimit` (Free 1개): 검증된 봇이 아니고 경로에 `.`이 없는(페이지) 요청을 IP당 10초 20회 넘으면 10초 차단.
 
 허용 규칙은 따로 두지 않는다. 위 규칙에 안 걸리면 통과한다.
 
@@ -179,7 +179,7 @@ scripts/spend-policies.sh --email <메일> --apply  # 승인 후
 ## 되돌리기
 
 - 규칙 하나 끄기: 해당 규칙에 `enabled = false` → apply
-- 봇 차단·속도 제한 전부 되돌리기: `medifinder/rulesets/phases/`에서 `http_request_firewall_custom.hcl`, `http_ratelimit.hcl`을 지우고 apply (원래 없던 룰셋이라 삭제된다)
+- 봇 차단·속도 제한 전부 되돌리기: `ruleset_medifinder.hcl`에서 `rules.waf`, `rules.ratelimit`(와 `rulesets`의 같은 키)를 지우고 apply (원래 없던 룰셋이라 삭제된다)
 - import 한 리소스를 관리에서만 빼기: 코드에서 지우기 전에 `removed { lifecycle { destroy = false } }`. 그냥 지우고 apply 하면 실제 리소스가 삭제된다
 - 급할 때: 대시보드 → Security → WAF → Custom rules / Rate limiting rules에서 규칙 끄기 (다음 apply 때 다시 켜진다)
 - 지출 정책: `cf billing spend-policies delete`
@@ -215,3 +215,5 @@ scripts/spend-policies.sh --email <메일> --apply  # 승인 후
 - 2026-12-24: plzhans.com DNS 와 랜딩 Worker 도메인을 `_global/plzhans.com/`에서 새 앱 폴더 `plzhans/`로 옮김 (레코드 단위라 덮어쓰기가 없어 `_global` 대상이 아님). 옮긴 뒤 plan 동일 (import 16 / 2, 변경 0).
 - 2026-12-24: `docs-api.plzhans.com`을 `hansapp/dns`로 옮기고 `plzhans/dns` 유닛을 지움. 나머지 개인 레코드 15개는 Terraform 관리에서 빼고 Cloudflare 에 그대로 둠 (apply 전이라 state 정리 없음).
 - 2026-12-24: 앱 폴더 `plzhans/`를 `landing/`으로 이름 바꿈 (남은 게 hans-blog 랜딩 Worker 도메인뿐). plan 영향 없음.
+- 2026-12-24: git 저장소로 만들고 첫 커밋. 룰셋 유닛 구조 변경: `phases/<phase>.hcl` 대신 유닛 폴더의 `<인프라>_<용도>.hcl`(waf, ratelimit, redirect, transform, cache, config, origin)을 공용 `terraform/accounts/rulesets.hcl`이 읽어 phase 별로 합친다. 합친 입력이 이전과 완전히 같고 plan 동일 (변경 0).
+- 2026-12-24: 룰셋 파일을 앱 카테고리 단위 `ruleset_<카테고리>.hcl`로 다시 나눔 (plzhans.com: hansapp, landing, telegram-exporter / medifinder.kr: medifinder). 파일 안에서 phase 키로 규칙을 나눈다. 합친 입력이 이전과 같고 plan 동일 (변경 0).
