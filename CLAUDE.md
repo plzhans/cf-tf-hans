@@ -6,4 +6,4 @@
 - Cloudflare 계정 이름은 비밀이다. 문서·코드·커밋에 쓰지 않는다 (공개 저장소).
 - .env 는 열거나 출력하지 않는다. 변수가 있는지만 확인한다. 토큰을 코드, tfvars, 로그, state 에 남기지 않는다.
 - 검증: `make tf-fmt WORKING_DIR=terraform`, `make tf-validate WORKING_DIR=terraform/accounts/main`, 모듈을 바꾸면 `make tf-test WORKING_DIR=terraform/catalog/modules`.
-- 바꾸면 README.md 변경 이력 표에 한 줄. README 는 사용자가 읽는 문서다: 현재 상태·구성·정책·사용법·할 일을 사람 기준으로 정리하고, 구현 설명은 DEVELOP.md 에 둔다. 실제 적용은 GitHub CI (로컬 make 는 plan·검증용).
+- 바꾸면 DEVELOP.md 변경 이력 표에 한 줄. README 는 사용자가 읽는 짧은 문서다 (소개, 버전, 구성, 보호 정책, 검증·배포 명령, 현재 상태). 테라폼 사용법 설명, 할 일, 변경 이력, 상세는 DEVELOP.md 에 둔다. 실제 적용은 GitHub CI (로컬 make 는 plan·검증용).
