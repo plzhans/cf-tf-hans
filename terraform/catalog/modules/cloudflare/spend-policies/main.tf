@@ -26,11 +26,12 @@ resource "terraform_data" "this" {
     script = sensitive(file(local.script)) # plan 에 본문이 길게 찍히지 않게
   }
 
-  triggers_replace = {
+  # desired 에 메일 주소가 있어 plan 에 안 찍히게 sensitive (공개 CI 로그)
+  triggers_replace = sensitive({
     account_id = var.account_id
     name       = each.value.name
     desired    = local.desired[each.key]
-  }
+  })
 
   provisioner "local-exec" {
     command = "python3 \"${local.script}\" upsert"
@@ -60,6 +61,7 @@ check "drift" {
   assert {
     condition = alltrue([for k, p in var.policies :
     lookup(data.external.live.result, p.name, "") == local.desired[k]])
-    error_message = "Cloudflare 의 지출 정책이 코드와 다르다: ${jsonencode({ for k, p in var.policies : p.name => { code = local.desired[k], live = lookup(data.external.live.result, p.name, "(없음)") } if lookup(data.external.live.result, p.name, "") != local.desired[k] })}. 처음 만들기 전이면 정상. 아니면 apply -replace='terraform_data.this[\"<key>\"]'"
+    # 값(메일 주소 포함)은 공개 CI 로그에 찍지 않고 이름만 보여 준다
+    error_message = "Cloudflare 의 지출 정책이 코드와 다르다: ${join(", ", [for k, p in var.policies : p.name if lookup(data.external.live.result, p.name, "") != local.desired[k]])}. 처음 만들기 전이면 정상. 아니면 apply -replace='terraform_data.this[\"<key>\"]'"
   }
 }

@@ -147,3 +147,4 @@ R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰�
 | 2026-12-25 | README 의 현재 상태도 DEVELOP.md 로 |
 | 2026-12-25 | 지출 정책 CI apply 로 생성. 공개 저장소 git 이력에서 개인 정보(계정 이름, 개인 레코드 이름 등) 제거 후 강제 push |
 | 2026-12-25 | DNS 서버 IP 를 코드에서 빼 `.env`·GitHub Secrets 로 (`HANSAPP_SERVER_IP`, `HANSAPP_PRIVATE_IP`, `MEDIFINDER_API_IP`). git 이력에서도 제거 |
+| 2026-12-25 | spend 모듈: 메일이 공개 CI 로그에 찍히던 것 수정 (output·triggers_replace sensitive, drift 경고는 이름만). plan: 값은 그대로, sensitive 표시만 바뀌는 in-place 1 |
