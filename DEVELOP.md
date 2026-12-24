@@ -70,6 +70,14 @@ make tf-test WORKING_DIR=terraform/catalog/modules
 - R2 백엔드 설정 (`endpoints`, `use_lockfile`): R2를 켠 뒤 첫 `init`에서 확인
 - 규칙 표현식: Cloudflare API가 apply 때 검사한다. plan은 문법을 못 잡는다
 
+## 할 일
+
+- [ ] CI 에서 지출 정책 apply 승인
+- [ ] Workers Paid 결제
+- [ ] 이전 토큰 폐기, 토큰 권한 줄이기 (필요 권한: DEVELOP.md)
+- [ ] Search Console, 네이버 서치어드바이저 수집 테스트
+- [ ] 결정: workers.dev 끄기 (차단 우회 경로), 개발 서버 접근 제한
+
 ## 운영 메모 (README 에서 옮김)
 
 ### 관리하지 않는 것
