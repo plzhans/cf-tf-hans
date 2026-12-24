@@ -10,6 +10,7 @@ apply하면 관리하게 되는 리소스. 대부분 이미 있는 것을 import
 | `settings` | `cloudflare_zone_setting`: plzhans.com 4, medifinder.kr 2 | 6 | 없음 |
 | `bots` | `cloudflare_bot_management`: medifinder.kr, plzhans.com | 2 | 없음 (존마다 있는 설정을 import, AI 크롤러 차단 켬) |
 | `notifications` | `cloudflare_notification_policy`: 예산 알림 1 | 1 | 없음 (Cloudflare 자동 생성분 import) |
+| `spend` | `terraform_data` (REST API 훅): 지출 정책 `Workers overage block` (1센트 초과 시 usage_block + 메일) | 0 (plan: 1 추가 예정) | 승인 대기 |
 | `workers` | `cloudflare_workers_custom_domain` 8 (hansapp 4, landing 2, medifinder 2), `cloudflare_workers_route` 8 (hansapp 6, medifinder 2) | 16 | 없음 |
 
 Terraform 밖:
@@ -18,4 +19,3 @@ Terraform 밖:
 |---|---|
 | `scripts/create-state-bucket.sh` | R2 버킷 `cf-tf-hans-tfstate` (state 용) |
 | (API, 1회) | 계정 토큰 `cf-tf-hans-terraform`, `cf-tf-hans-state-r2` |
-| `scripts/spend-policies.sh` | 지출 정책 (기준: `account.hcl`의 `spend_policies`. 지금 `Workers overage block`, 1센트 초과 시 usage_block + 메일) |
