@@ -3,6 +3,7 @@
 - 검색엔진과 일반 방문자는 절대 막지 않는다. 애매한 봇은 막지 말고 사용자에게 묻는다.
 - apply, destroy, 지출 정책 생성은 plan / 차단 대상을 보여 주고 승인받은 뒤에만. plan 에 destroy / replace 가 있으면 멈추고 알린다.
 - 이미 있는 리소스는 새로 만들지 말고 apply 전에 `terragrunt import` 로 가져온다 (모듈에 자동 import 는 없다. 룰셋은 phase 전체를 덮어쓴다).
+- Cloudflare 계정 이름은 비밀이다. 문서·코드·커밋에 쓰지 않는다 (공개 저장소).
 - .env 는 열거나 출력하지 않는다. 변수가 있는지만 확인한다. 토큰을 코드, tfvars, 로그, state 에 남기지 않는다.
 - 검증: `make tf-fmt WORKING_DIR=terraform`, `make tf-validate WORKING_DIR=terraform/accounts/main`, 모듈을 바꾸면 `make tf-test WORKING_DIR=terraform/catalog/modules`.
-- 바꾸면 README.md 변경 이력에 한 줄, 리소스가 바뀌면 RESOURCES.md 도.
+- 바꾸면 README.md 변경 이력 표에 한 줄. README 는 사용자가 읽는 문서다: 현재 상태·구성·정책·사용법·할 일을 사람 기준으로 정리하고, 구현 설명은 DEVELOP.md 에 둔다. 실제 적용은 GitHub CI (로컬 make 는 plan·검증용).
