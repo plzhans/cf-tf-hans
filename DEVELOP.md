@@ -7,10 +7,10 @@ vpn-infra와 같은 Gruntwork 표준 구조 (catalog / live).
 ```
 terraform/
 ├── catalog/modules/cloudflare/
-│   ├── rulesets/          # phase 별 entrypoint 룰셋 (map, key = phase)
-│   ├── dns-records/       # DNS 레코드 (map)
-│   ├── zone-settings/     # 존 설정 (map, key = setting_id)
-│   ├── workers-domains/   # Worker 커스텀 도메인 / 라우트 (map)
+│   ├── rulesets/          # 존·phase 별 entrypoint 룰셋 (map, 항목마다 zone_name, phase)
+│   ├── dns-records/       # DNS 레코드 (map, 항목마다 zone_name)
+│   ├── zone-settings/     # 존 설정 (map, 항목마다 zone_name, setting_id)
+│   ├── workers-domains/   # Worker 커스텀 도메인 / 라우트 (map, 항목마다 zone_name)
 │   └── r2-bucket/         # R2 버킷 하나 (state 버킷, prevent_destroy)
 └── accounts/
     ├── root.hcl           # remote_state (R2)
@@ -18,31 +18,26 @@ terraform/
     └── main/              # Cloudflare 계정
         ├── account.hcl    # 계정 ID, state 버킷
         ├── .env / .env.example / .envrc / Makefile
-        ├── _global/state-bucket/       # state 버킷 (스크립트로 만들고 import)
-        ├── _global/plzhans.com/        # 공용 존의 존 단위 설정
-        │   ├── zone.hcl
-        │   └── rulesets/ settings/
-        ├── medifinder/                 # 앱 (vpn-infra 의 환경 층 자리)
-        │   ├── app.hcl                 # 존 이름, 예외 UA, 속도 제한 기준
-        │   └── dns/ rulesets/ settings/ workers/
-        ├── hansapp/
-        │   ├── app.hcl
-        │   └── dns/ workers/
-        └── landing/                    # plzhans.com 랜딩 (hans-blog/landing)
-            ├── app.hcl
-            └── workers/
+        ├── r2/            # state 버킷 (스크립트로 만들고 import)
+        ├── dns/           # terragrunt.hcl + dns_<카테고리>.hcl
+        ├── rulesets/      # terragrunt.hcl + ruleset_<카테고리>.hcl
+        ├── settings/      # terragrunt.hcl + setting_<카테고리>.hcl
+        └── workers/       # terragrunt.hcl + worker_<카테고리>.hcl
 ```
 
-- vpn-infra와 같은 점: 계정 아래 `_global`(전역)과 나머지 층을 나란히 둔다.
-- vpn-infra와 다른 점: 환경 층(`<env>/env.hcl`) 대신 앱 층(`<app>/app.hcl`)을 둔다. 앱의 prd/dev는 같은 존을 쓰므로 존 단위 룰셋을 나눌 수 없어 환경 층을 두지 않는다. 필요해지면 `<app>/<env>/`를 추가한다.
-- 존 단위 룰셋은 phase당 하나다. 여러 앱이 같이 쓰는 존은 `_global/<존>/`(값은 `zone.hcl`), 한 앱만 쓰는 존은 그 앱 폴더에 둔다.
-- DNS 레코드, Worker 도메인·라우트는 레코드 단위라 공용 존이어도 쓰는 앱 폴더에 둔다.
-- state key = `main/<_global|앱>/<유닛>/terraform.tfstate`. 버킷이 vpn-infra(S3)와 달라 겹치지 않는다.
+- 유닛 = 인프라 종류 하나 = state 하나. 유닛 `terragrunt.hcl`이 같은 폴더의 `<접두사>_<카테고리>.hcl`(fileset)을 읽어 모듈 입력으로 합친다. 카테고리는 앱 단위(global, hansapp, landing, telegram-exporter, medifinder). 존은 파일 locals 의 `zone`.
+- vpn-infra와 다른 점: 환경 층이나 앱 층 폴더를 두지 않는다. 앱의 prd/dev는 같은 존을 쓰고, 존 단위 리소스(룰셋, 존 설정)는 앱끼리 나눌 수 없어서 인프라 유닛이 합친다.
+- state key = `main/<유닛>/terraform.tfstate`. 버킷이 vpn-infra(S3)와 달라 겹치지 않는다.
+- state 주소: DNS·Worker 는 `<카테고리>.<이름>` (예: `cloudflare_dns_record.this["hansapp.api"]`), 룰셋은 `<존>/<phase>`, 존 설정은 `<존>/<setting_id>`. 파일 이름(카테고리)이나 키를 바꾸면 주소가 바뀌어 destroy/create 가 되므로 apply 뒤에는 `moved` 블록이나 `terragrunt state mv` 를 같이 한다.
 - 환경 변수는 `account.hcl`만 읽는다 (`CLOUDFLARE_ACCOUNT_ID`, `STATE_BUCKET`). 토큰과 R2 키는 provider·backend가 환경 변수로 직접 읽어 파일에 남지 않는다.
 - 생성 파일(`backend.tf`, `provider.tf`, `versions_override.tf`)은 git 제외. lock은 유닛 폴더에 커밋.
-- 모듈이 존 ID(와 계정 ID)를 `zone_name`으로 조회한다. 유닛은 존 이름만 넘긴다.
+- 모듈이 항목의 `zone_name`으로 존 ID(와 계정 ID)를 존마다 한 번 조회한다.
 - import: 모듈이 data source 로 이미 있는 리소스를 찾아 `import` 블록을 만든다 (유닛이 루트 모듈이라 가능). 이미 state 에 있으면 아무 일도 하지 않는다.
-- 룰셋 유닛은 `terragrunt.hcl` 옆의 `ruleset_<카테고리>.hcl`을 모두 읽어 phase 별 룰셋 하나로 합친다. 카테고리는 앱 단위다 (plzhans.com: `ruleset_hansapp`, `ruleset_landing`, `ruleset_telegram-exporter` / medifinder.kr: `ruleset_medifinder`). 파일 locals: `rules = { <phase 키> = [규칙...] }`(필수, 키: waf, ratelimit, redirect, transform, cache, config, origin), `order`(기본 50, 같은 phase 안 파일 순서, 같으면 이름 순), `rulesets = { <phase 키> = { name, description } }`(선택, phase 마다 한 파일에만). 읽는 로직과 phase 표는 [terraform/accounts/rulesets.hcl](terraform/accounts/rulesets.hcl) (`include "rulesets"`). 어느 파일에도 없는 phase 는 관리하지 않고, 한 phase 규칙을 모든 파일에서 지우면 그 룰셋은 destroy 된다.
+- 파일 형식 (locals):
+  - `dns_*.hcl`: `zone`, `records = { <이름> = { name, type, content, proxied?, ttl?, comment? } }`
+  - `worker_*.hcl`: `zone`, `custom_domains = { <이름> = { hostname, service, environment? } }`, `routes = { <이름> = { pattern, script } }` (둘 다 선택)
+  - `setting_*.hcl`: `zone`, `settings = { <setting_id> = 값 }`. 한 존은 한 파일에만 (겹치면 오류)
+  - `ruleset_*.hcl`: `zone`, `rules = { <phase 키> = [규칙...] }`(키: waf, ratelimit, redirect, transform, cache, config, origin), `order`(기본 50, 같은 존·phase 안 파일 순서, 같으면 이름 순), `rulesets = { <phase 키> = { name, description } }`(선택, 존·phase 마다 한 파일에만). 어느 파일에도 없는 존·phase 는 관리하지 않고, 한 존·phase 규칙을 모든 파일에서 지우면 그 룰셋은 destroy 된다.
 
 ## 검증
 

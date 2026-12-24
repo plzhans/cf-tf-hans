@@ -1,32 +1,30 @@
 # cf-tf-hans
 
-내 Cloudflare 계정을 Terragrunt로 관리한다. 한 저장소에서 계정 전역 설정(`_global`)과 앱별 설정(`medifinder`, `hansapp`, `landing`)을 폴더로 나눈다. 두 존(`medifinder.kr`, `plzhans.com`)의 DNS, 룰셋, 존 설정, Worker 주소 연결을 관리하고, medifinder 봇 차단과 속도 제한을 더한다. 구조와 관례는 `~/projects/vpn-infra`를 따른다 (구현 설명은 [DEVELOP.md](DEVELOP.md), 만드는 리소스는 [RESOURCES.md](RESOURCES.md)).
+내 Cloudflare 계정을 Terragrunt로 관리한다. 인프라 종류(dns, rulesets, settings, workers, r2)마다 유닛 하나를 두고, 그 안에서 앱 카테고리별 파일(`<인프라>_<카테고리>.hcl`)로 나눈다. 두 존(`medifinder.kr`, `plzhans.com`)의 DNS, 룰셋, 존 설정, Worker 주소 연결을 관리하고, medifinder 봇 차단과 속도 제한을 더한다. 구조와 관례는 `~/projects/vpn-infra`를 따른다 (구현 설명은 [DEVELOP.md](DEVELOP.md), 만드는 리소스는 [RESOURCES.md](RESOURCES.md)).
 
 ## 폴더 구분
 
-| 폴더 | 내용 | 예 |
+`terraform/accounts/main/` 아래에 인프라 종류마다 유닛(폴더, state 하나)을 둔다. 유닛의 `terragrunt.hcl`이 같은 폴더의 `<접두사>_<카테고리>.hcl`을 모두 읽어 합친다. 카테고리는 앱 단위이고, 존은 각 파일의 `zone`에 적는다.
+
+| 유닛 | 모듈 | 파일 |
 |---|---|---|
-| `terraform/accounts/main/_global/` | 여러 앱이 같이 쓰는 단일 설정. 앱마다 만들면 서로 덮어쓰는 것 | `plzhans.com` 존 룰셋, 알림 정책, state 버킷 |
-| `terraform/accounts/main/medifinder/` | medifinder 전용. `medifinder.kr` 존 전체를 이 앱이 가진다 | DNS, 룰셋(WAF, 속도 제한 포함), 존 설정, Worker 도메인 |
-| `terraform/accounts/main/hansapp/` | hansapp 호스트(api, admin, batch, auth, console, docs)에만 해당하는 것 | DNS 레코드, Worker 도메인·라우트 |
-| `terraform/accounts/main/landing/` | plzhans.com 랜딩 페이지 (코드: `~/projects/hans/hans-blog/landing`) | 랜딩 Worker 커스텀 도메인 |
+| `r2` | r2-bucket | state 버킷 (import, prevent_destroy). `terragrunt.hcl`만 |
+| `dns` | dns-records | `dns_hansapp` (plzhans.com: api, admin, batch, local, docs-api), `dns_medifinder` (medifinder.kr: api, local, 인증 TXT) |
+| `rulesets` | rulesets | `ruleset_hansapp`, `ruleset_landing`, `ruleset_telegram-exporter` (plzhans.com), `ruleset_medifinder` (medifinder.kr: waf, ratelimit, config, redirect) |
+| `settings` | zone-settings | `setting_global` (plzhans.com: always_use_https, ipv6, replace_insecure_js, ssl), `setting_medifinder` (ipv6, replace_insecure_js) |
+| `workers` | workers-domains | `worker_hansapp` (auth, console, docs, sitemap), `worker_landing` (plzhans.com 랜딩), `worker_medifinder` (web, sitemap) |
 
-유닛:
+카테고리:
 
-| 유닛 | 모듈 | 내용 |
-|---|---|---|
-| `_global/state-bucket` | r2-bucket | state 버킷 (import, prevent_destroy) |
-| `_global/plzhans.com/rulesets` | rulesets | `ruleset_hansapp`, `ruleset_landing`, `ruleset_telegram-exporter` (redirect, transform, cache, config, origin) |
-| `_global/plzhans.com/settings` | zone-settings | always_use_https, ipv6, replace_insecure_js, ssl |
-| `medifinder/dns` | dns-records | api, local, 인증 TXT |
-| `medifinder/rulesets` | rulesets | `ruleset_medifinder` (waf, ratelimit, config, redirect) |
-| `medifinder/settings` | zone-settings | ipv6, replace_insecure_js |
-| `medifinder/workers` | workers-domains | web 커스텀 도메인, sitemap 라우트 |
-| `hansapp/dns` | dns-records | api, admin, batch, local, docs-api 레코드 |
-| `hansapp/workers` | workers-domains | auth, console 커스텀 도메인, docs, sitemap 라우트 |
-| `landing/workers` | workers-domains | 랜딩 커스텀 도메인 |
+| 카테고리 | 내용 |
+|---|---|
+| `global` | 여러 앱이 같이 쓰는 존 전체 설정 (plzhans.com 존 설정) |
+| `hansapp` | hansapp 호스트 (api, admin, batch, auth, console, docs) |
+| `landing` | plzhans.com 랜딩과 blog.plzhans.com (코드: `~/projects/hans/hans-blog`) |
+| `telegram-exporter` | telegram-exporter.plzhans.com (GitHub Pages) |
+| `medifinder` | medifinder.kr 존 전체 |
 
-기준: 통으로 동작해서 두 앱이 각자 만들면 서로 덮어쓰는 것(존 단위 룰셋은 phase마다 하나, 존 설정)은 `_global`에서만 관리한다. `plzhans.com`은 hansapp, plzhans-landing, hans-blog가 같이 쓰므로 존 단위 설정을 `_global/plzhans.com/`에 둔다. DNS 레코드와 Worker 도메인·라우트는 레코드 단위라 서로 덮어쓰지 않으므로 공용 존이어도 쓰는 앱 폴더(`hansapp/`, `landing/`)에 둔다. `medifinder.kr`은 medifinder만 쓰므로 `medifinder/`에 둔다. 다른 앱이 이 존을 쓰게 되면 `_global`로 옮긴다.
+덮어쓰기: 존 단위로 하나뿐인 것(phase 별 룰셋, 존 설정)은 유닛이 존·phase 별로 합쳐 하나로 만들므로 여러 카테고리 파일에 나눠 써도 서로 덮어쓰지 않는다. 같은 존의 존 설정은 한 파일에만 둔다 (plzhans.com 은 `setting_global`).
 
 ## 원칙
 
@@ -80,11 +78,11 @@ Worker 실행 요청은 정적 파일(`/assets/...`)을 뺀 페이지 요청과 
 
 | 유닛 | plan |
 |---|---|
-| `_global/state-bucket` | import 1 |
-| `_global/plzhans.com/rulesets` / `settings` | import 5 / 4 |
-| `landing/workers` | import 2 |
-| `medifinder/dns` / `rulesets` / `settings` / `workers` | import 4 / 2 + 생성 2 / 2 / 4 |
-| `hansapp/dns` / `workers` | import 11 / 10 |
+| `r2` | import 1 |
+| `dns` | import 15 |
+| `rulesets` | import 7 + 생성 2 (medifinder.kr waf, ratelimit) |
+| `settings` | import 6 |
+| `workers` | import 16 |
 
 - DNS: 실제 레코드 중 코드에 없는 것은 Worker 커스텀 도메인 레코드(`AAAA 100::`, 읽기 전용), 그리고 아래 "관리하지 않는 것"의 plzhans.com 개인 레코드 15개다.
 
@@ -97,12 +95,12 @@ Worker 실행 요청은 정적 파일(`/assets/...`)을 뺀 페이지 요청과 
 | `*.hvpn.plzhans.com` 레코드 | `~/projects/vpn-infra`(노드 Lambda)가 만들고 지운다 |
 | plzhans.com 개인 레코드 15개: www, 메일(SPF·DMARC·DKIM), NAS, GitHub Pages, 인증 TXT(google-site-verification, GitHub Pages challenge 2개) | 2026-12-24 사용자 결정으로 Terraform 에서 뺐다. Cloudflare 에는 그대로 있고 대시보드에서 관리한다 |
 | 존 자체 | 지우면 사이트가 모두 사라져 조회(data)만 한다 |
-| workers.dev 서브도메인, 기본 알림 정책 | 기본값. 필요하면 `_global`에 추가 |
+| workers.dev 서브도메인, 기본 알림 정책 | 기본값. 필요하면 유닛을 추가 |
 | 지출 정책 | provider 미지원, `scripts/spend-policies.sh` |
 
 ## 차단 규칙
 
-http_request_firewall_custom: [ruleset_medifinder.hcl](terraform/accounts/main/medifinder/rulesets/ruleset_medifinder.hcl)의 `waf` (Free 최대 5개 중 3개 사용):
+http_request_firewall_custom: [ruleset_medifinder.hcl](terraform/accounts/main/rulesets/ruleset_medifinder.hcl)의 `waf` (Free 최대 5개 중 3개 사용):
 
 | 순서 | ref | 대상 | 동작 |
 |---|---|---|---|
@@ -110,7 +108,7 @@ http_request_firewall_custom: [ruleset_medifinder.hcl](terraform/accounts/main/m
 | 2 | `block_fake_search_engines` | UA에 googlebot / bingbot / yeti / daum이 있는데 `cf.client.bot`이 아님 | block |
 | 3 | `block_scrapers` | python-requests, Scrapy, curl, wget, Go-http-client 등, 빈 UA | block |
 
-예외 UA는 [app.hcl](terraform/accounts/main/medifinder/app.hcl) `allowed_user_agents` (1, 3번에서 뺀다).
+예외 UA는 같은 파일의 `allowed_user_agents` (1, 3번에서 뺀다).
 
 http_ratelimit: 같은 파일의 `ratelimit` (Free 1개): 검증된 봇이 아니고 경로에 `.`이 없는(페이지) 요청을 IP당 10초 20회 넘으면 10초 차단.
 
@@ -155,7 +153,7 @@ direnv allow
 ### R2 state 버킷 (처음 한 번)
 
 1. 대시보드 → R2 → 켜기 (API 로는 못 켠다. 2026-12-24 켬)
-2. `scripts/create-state-bucket.sh --apply` → 버킷 `cf-tf-hans-tfstate` (apac). 이미 있으면 아무것도 안 한다. 토큰에 Account > Workers R2 Storage > Edit 필요 (2026-12-24 만듦). 이후에는 `_global/state-bucket` 유닛이 import 해서 관리한다
+2. `scripts/create-state-bucket.sh --apply` → 버킷 `cf-tf-hans-tfstate` (apac). 이미 있으면 아무것도 안 한다. 토큰에 Account > Workers R2 Storage > Edit 필요 (2026-12-24 만듦). 이후에는 `r2` 유닛이 import 해서 관리한다
 3. R2 → Manage API Tokens → Object Read & Write, 대상 버킷 하나 → `.env`에 키 2개
 
 ### 실행
@@ -163,8 +161,8 @@ direnv allow
 ```bash
 cd terraform/accounts/main
 make tf-plan                                  # 전체
-make tf-plan WORKING_DIR=medifinder/rulesets
-make tf-apply WORKING_DIR=medifinder/rulesets   # 승인 후
+make tf-plan WORKING_DIR=rulesets
+make tf-apply WORKING_DIR=rulesets   # 승인 후
 ```
 
 ### 지출 정책 (Workers Paid 결제 후)
@@ -217,3 +215,4 @@ scripts/spend-policies.sh --email <메일> --apply  # 승인 후
 - 2026-12-24: 앱 폴더 `plzhans/`를 `landing/`으로 이름 바꿈 (남은 게 hans-blog 랜딩 Worker 도메인뿐). plan 영향 없음.
 - 2026-12-24: git 저장소로 만들고 첫 커밋. 룰셋 유닛 구조 변경: `phases/<phase>.hcl` 대신 유닛 폴더의 `<인프라>_<용도>.hcl`(waf, ratelimit, redirect, transform, cache, config, origin)을 공용 `terraform/accounts/rulesets.hcl`이 읽어 phase 별로 합친다. 합친 입력이 이전과 완전히 같고 plan 동일 (변경 0).
 - 2026-12-24: 룰셋 파일을 앱 카테고리 단위 `ruleset_<카테고리>.hcl`로 다시 나눔 (plzhans.com: hansapp, landing, telegram-exporter / medifinder.kr: medifinder). 파일 안에서 phase 키로 규칙을 나눈다. 합친 입력이 이전과 같고 plan 동일 (변경 0).
+- 2026-12-24: 폴더 구조를 앱별(`_global`, `hansapp`, `landing`, `medifinder`)에서 인프라별 유닛 5개(`r2`, `dns`, `rulesets`, `settings`, `workers`)로 바꿈. 각 유닛이 `<인프라>_<카테고리>.hcl`을 읽고, 존은 파일 안 `zone`에 적는다. 모듈 4개가 여러 존을 받도록 고침 (state 주소: `<카테고리>.<이름>`, 룰셋·설정은 `<존>/<phase|setting>`). `app.hcl`, `zone.hcl` 삭제 (medifinder 예외 UA·속도 제한 기준은 `ruleset_medifinder.hcl`로). apply 전이라 state 이동 없음. plan 합계 동일 (import 45, 생성 2, 변경·삭제 0).
