@@ -1,6 +1,6 @@
 # cf-tf-hans
 
-개인 사이트의 Cloudflare 인프라 설정을 보관하고 관리하기 위한 Terraform 프로젝트다.
+개인 사이트의 [Cloudflare](https://www.cloudflare.com) 인프라 설정을 보관하고 관리하기 위한 Terraform 프로젝트다.
 
 - **대상:** [medifinder.kr](https://medifinder.kr), [plzhans.com](https://plzhans.com)
 - **로컬:** `.env` + `make`로 검증·plan
