@@ -1,82 +1,18 @@
 locals {
   zone = "medifinder.kr"
 
-  # 봇 차단 예외로 둘 내 API·모니터링 User-Agent (소문자, 부분 일치)
-  allowed_user_agents = []
-
   # 속도 제한 기준. 정적 파일(경로에 . 포함)과 검증된 봇은 세지 않는다. Free: 10초 / IP / 10초 차단 고정
   requests_per_10s = 20
 
-  # ---- 허용 (2026-12-24 사용자 결정: 검색엔진과 애드센스만 들이고 나머지 봇은 막는다)
-  # 검색엔진. Google-InspectionTool = Search Console URL 검사. daum 은 Daum 앱 인앱 브라우저(DaumApps)와 겹쳐 "daum/" "daumoa" 로 적는다
-  search_engines = ["googlebot", "google-inspectiontool", "bingbot", "yeti", "daum/", "daumoa"]
-
-  # 애드센스 심사·광고 크롤러
-  adsense = ["mediapartners-google", "adsbot-google", "google-display-ads-bot"]
-
-  # 링크 미리보기 (메신저·SNS 에 주소를 붙였을 때)
-  link_previews = ["facebookexternalhit", "kakaotalk-scrap", "twitterbot", "slackbot", "discordbot", "telegrambot", "linkedinbot", "whatsapp"]
-
-  # ---- 차단
-  # 봇 UA 에 흔한 낱말. cubot 은 휴대폰 제조사(Cubot) 라 뺀다
-  bot_words = ["bot", "crawl", "spider", "scrap", "slurp"]
-  not_bots  = ["cubot"]
-
-  # 위 낱말이 없는 봇 (AI 에이전트·사용자 대리 요청 포함)
-  named_bots = [
-    "exauser", "meta-webindexer", "meta-externalagent", "anthropic-ai", "cohere-ai",
-    "chatgpt-user", "perplexity-user", "mistralai-user", "ahrefssiteaudit", "barkrowler",
-  ]
-
-  # 스크래핑 라이브러리
-  scrapers = [
-    "python-requests", "python-urllib", "aiohttp", "httpx", "curl/", "wget/",
-    "go-http-client", "libwww-perl", "node-fetch", "axios/", "java/", "okhttp", "headlesschrome",
-  ]
-
-  # 목록 → Cloudflare 식 'lower(http.user_agent) contains "a" or ...'. Free 는 정규식(matches)을 못 써서 하나씩 잇는다
-  ua = { for k, list in {
-    allowed_bots = concat(local.search_engines, local.adsense, local.link_previews, local.allowed_user_agents)
-    exempt       = concat(local.link_previews, local.allowed_user_agents, local.not_bots)
-    bot_like     = concat(local.bot_words, local.named_bots, local.search_engines, local.adsense)
-    scrapers     = local.scrapers
-  } : k => join(" or ", formatlist("lower(http.user_agent) contains \"%s\"", list)) }
-
-  except_allowed = length(local.allowed_user_agents) == 0 ? "" : " and not (${join(" or ", formatlist("lower(http.user_agent) contains \"%s\"", local.allowed_user_agents))})"
+  # 봇 차단은 ruleset_bots.hcl (모든 존 공통)
 
   rulesets = {
-    waf = {
-      description = "봇 차단 (cf-tf-hans)"
-    }
     ratelimit = {
       description = "속도 제한 (cf-tf-hans)"
     }
   }
 
   rules = {
-    waf = [
-      {
-        ref         = "block_verified_bots"
-        description = "Cloudflare 검증 봇 중 검색엔진·애드센스·링크 미리보기가 아닌 것 (AI, SEO, 모니터링 등)"
-        expression  = "cf.client.bot and not (${local.ua.allowed_bots})"
-        action      = "block"
-        enabled     = true
-      },
-      {
-        ref         = "block_unverified_bots"
-        description = "검증 안 된 봇 UA. 검색엔진·애드센스 이름을 단 사칭도 여기서 막힌다"
-        expression  = "not cf.client.bot and (${local.ua.bot_like}) and not (${local.ua.exempt})"
-        action      = "block"
-        enabled     = true
-      },
-      {
-        ref         = "block_scrapers"
-        description = "스크래핑 라이브러리 UA, 빈 UA"
-        expression  = "((${local.ua.scrapers}) or http.user_agent eq \"\")${local.except_allowed}"
-        action      = "block"
-        enabled     = true
-      },
-    ]
     ratelimit = [
       {
         ref         = "rate_limit_pages"
