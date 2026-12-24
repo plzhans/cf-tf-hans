@@ -1,0 +1,37 @@
+# 비밀값 (가장 먼저)
+.env
+*.env
+!*.env.example
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Terragrunt
+**/.terragrunt-cache/
+**/.terragrunt-stack/
+# terragrunt generate 결과물 (root.hcl / cloudflare.hcl 이 유닛 폴더에 생성)
+terraform/accounts/**/backend.tf
+terraform/accounts/**/provider.tf
+terraform/accounts/**/versions_override.tf
+terraform/catalog/modules/**/.terraform.lock.hcl
+
+*.tfvars
+*.tfvars.json
+!example.tfvars
+temp/
+
+.DS_Store
+._*
+.idea/
+*.swp
