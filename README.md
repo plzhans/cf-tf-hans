@@ -59,15 +59,7 @@ make tf-apply WORKING_DIR=rulesets      # 급할 때만
 push 하면 검증, main 이면 plan, GitHub `production` 환경에서 승인하면 apply.
 인증은 GitHub Secrets 에 넣은 토큰을 쓴다 (`.env`의 토큰을 바꾸면 같이 바꾼다).
 
-## 4. 할 일
-
-- [ ] CI 에서 지출 정책 apply 승인
-- [ ] Workers Paid 결제
-- [ ] 이전 토큰 폐기, 토큰 권한 줄이기 (필요 권한: DEVELOP.md)
-- [ ] Search Console, 네이버 서치어드바이저 수집 테스트
-- [ ] 결정: workers.dev 끄기 (차단 우회 경로), 개발 서버 접근 제한
-
-## 5. 변경 이력
+## 4. 변경 이력
 
 | 날짜 | 내용 |
 |---|---|
@@ -77,6 +69,6 @@ push 하면 검증, main 이면 plan, GitHub `production` 환경에서 승인하
 | 2026-12-25 | 공개 저장소, GitHub Actions CI |
 | 2026-12-25 | README 간소화 |
 
-## 6. 현재 상태 (2026-12-25)
+## 5. 현재 상태 (2026-12-25)
 
 지출 정책 apply 만 승인 대기. 나머지는 plan 변경 없음.
