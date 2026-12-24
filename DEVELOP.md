@@ -69,3 +69,55 @@ make tf-test WORKING_DIR=terraform/catalog/modules
 
 - R2 백엔드 설정 (`endpoints`, `use_lockfile`): R2를 켠 뒤 첫 `init`에서 확인
 - 규칙 표현식: Cloudflare API가 apply 때 검사한다. plan은 문법을 못 잡는다
+
+## 운영 메모 (README 에서 옮김)
+
+### 관리하지 않는 것
+
+| 대상 | 관리하는 곳 |
+|---|---|
+| Worker 코드, workers.dev, `blog.plzhans.com` 커스텀 도메인 | 각 앱 저장소의 wrangler |
+| `*.hvpn.plzhans.com` 레코드 | vpn-infra |
+| plzhans.com 개인 레코드 (www, 메일, GitHub Pages, 인증 TXT 등) | 대시보드 (2026-12-24 결정) |
+| 존 자체 | 조회만 (data) |
+
+### 봇 차단 상세
+
+- 관리형 (`bots/bot_global.hcl`): `ai_training`, `aisearch`, `ai_user` = block. Googlebot·Bingbot 은 Search Engine 분류라 대상 아님. Bot Fight Mode 는 예외를 줄 수 없어 끔.
+- 직접 규칙 (`rulesets/ruleset_bots.hcl`, Free 5개 중 4개): ① Exa·meta-webindexer ② SEO 분석 봇 UA + SEO 카테고리 ③ 검색엔진·애드센스 UA 인데 `cf.client.bot` 아님 ④ 스크래퍼 UA·빈 UA (api·auth 호스트 제외). 예외 UA 는 `allowed_user_agents`.
+- 속도 제한 (`ruleset_medifinder.hcl`, Free 1개): 검증 봇 아님 + 경로에 `.` 없음, IP·colo 당 10초 20회 초과 시 10초 차단.
+
+### 지출 정책 상세
+
+- Workers Paid 기본료 $5 는 계산에서 빠진다. Workers, Durable Objects 만 막는다 (KV, R2 는 못 막음). 차단되면 방문자는 1103 오류.
+- provider 미지원(이슈 #7473)이라 `terraform_data` + REST API 훅 (`spend-policies` 모듈 README). 값을 바꾸면 replace 가 정상. 메일은 정책당 한 주소 (`SPEND_ALERT_EMAILS`의 첫 주소).
+
+### make 명령 전체
+
+`terraform/accounts/main`에서 (direnv 로 `.env`): `tf-plan`, `tf-apply`, `tf-validate`, `tf-init`(backend 바뀌었을 때), `tf-lock`(provider 버전 바꿨을 때, 리눅스·맥 해시), `tf-clean`(캐시 삭제). `WORKING_DIR=<유닛>`으로 좁힌다.
+저장소 루트에서: `make tf-fmt WORKING_DIR=terraform`, `make tf-test WORKING_DIR=terraform/catalog/modules`.
+
+### CI 설정
+
+| 종류 | 이름 |
+|---|---|
+| Secrets | `CLOUDFLARE_API_TOKEN`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `SPEND_ALERT_EMAILS` |
+| Variables | `CLOUDFLARE_ACCOUNT_ID` |
+| Environment | `production`: 본인 승인, main 브랜치만 |
+
+Cloudflare 는 GitHub OIDC 를 지원하지 않아 토큰을 Secrets 에 둔다. 러너는 ubuntu-24.04 (x64), python3 는 러너 기본.
+
+### API 토큰 권한
+
+| 대상 | 권한 |
+|---|---|
+| 존 (두 존, "영역" 정책으로 따로 추가) | Edit: Zone Settings, DNS, Workers Routes, Zone WAF, Config Rules, Dynamic Redirect, Cache Rules, Transform Rules, Origin Rules, Bot Management / Read: Zone, Analytics |
+| 계정 | Edit: Workers Scripts, Workers R2 Storage, Notifications, Billing / Read: Account Settings |
+
+R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰기).
+
+### 되돌리기
+
+- 규칙 끄기: `enabled = false` → apply. 급하면 대시보드 WAF 에서 끄기 (다음 apply 때 다시 켜짐)
+- 지출 정책으로 Workers 멈춤: 대시보드 Billing → Spend policies 에서 끄거나 금액 올리고 apply
+- 관리에서만 빼기: 지우기 전에 `removed { lifecycle { destroy = false } }`
