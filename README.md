@@ -7,6 +7,13 @@
 - **적용:** GitHub Actions CI
 - **구현 설명:** [DEVELOP.md](DEVELOP.md)
 
+| 도구 | 버전 |
+|---|---|
+| Terraform | 1.17.3 (`.terraform-version`) |
+| Terragrunt | 1.2.4 (`.terragrunt-version`) |
+| Cloudflare provider | 5.30.0 |
+| external provider | 2.4.2 (지출 정책 조회용) |
+
 ## 1. 구성
 
 | 폴더 (`terraform/accounts/main/`) | 관리하는 것 |
