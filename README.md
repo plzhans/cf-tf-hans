@@ -210,7 +210,7 @@ make tf-apply WORKING_DIR=rulesets   # 승인 후
 - [x] R2 API 토큰, Terraform 토큰 (API 로 만듦)
 - [ ] 이전 토큰 폐기 (`OLD_CLOUDFLARE_API_TOKEN`)
 - [ ] Workers Paid 결제 (대시보드)
-- [ ] GitHub 원격 저장소 만들고 CI Secrets·Variables·`production` 환경 설정 (README "CI")
+- [x] GitHub 저장소 plzhans/cf-tf-hans (공개), CI Secrets·Variables·`production` 환경
 - [ ] 적용 후 Google Search Console, 네이버 서치어드바이저에서 병원 상세 페이지 수집 테스트
 
 ## 결정 대기
@@ -254,4 +254,5 @@ make tf-apply WORKING_DIR=rulesets   # 승인 후
 - 2026-12-25: 토큰에 영역 정책 추가 후 bots apply 시도. `ai_bots_protection`은 Cloudflare 가 무시(예전 방식, "inconsistent result")해서 행동별 정책 `ai_training`/`aisearch`/`ai_user`로 바꿈. 확인 중 medifinder.kr 이 한 번 503 을 줬다가 바로 200 (일시적).
 - 2026-12-25: bots apply 완료. 두 존 AI 학습·AI 검색(Applebot 포함, 사용자 결정)·AI 에이전트 모두 block. 이후 전체 plan 변경 없음.
 - 2026-12-25: 지출 정책을 스크립트(`scripts/spend-policies.sh`, 삭제)에서 `spend` 유닛으로 옮김 (사용자 결정: state 로 관리해 중복 생성 방지). 모듈 `spend-policies` = `terraform_data` + REST API 훅 (cf CLI 가 쓰는 같은 API), drift 는 check 경고. 메일은 API 제약으로 정책당 한 주소. plan: 1 to add (Workers overage block, 1센트, usage_block).
+- 2026-12-25: 공개 저장소 plzhans/cf-tf-hans 만들고 Secrets·Variables·production 환경(본인 승인, main 만) 설정 (사용자 결정: 공개). lock 파일에 linux_amd64 해시 추가 (`make tf-lock`, 첫 CI 가 체크섬 불일치로 실패).
 - 2026-12-25: GitHub Actions CI 추가 (vpn-infra 방식: validate·test → main 에서 plan → `production` 승인 후 apply). spend 훅은 러너 기본 python3 만 써서 추가 설치 없음. spend-policies 모듈 테스트 3개.
