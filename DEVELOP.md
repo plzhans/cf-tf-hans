@@ -18,7 +18,7 @@ terraform/
     └── main/              # Cloudflare 계정
         ├── account.hcl    # 계정 ID, state 버킷
         ├── .env / .env.example / .envrc / Makefile
-        ├── r2/            # state 버킷 (스크립트로 만들고 import)
+        ├── r2/            # state 버킷 (스크립트로 만든 것을 import 해 관리)
         ├── dns/           # terragrunt.hcl + dns_<카테고리>.hcl
         ├── rulesets/      # terragrunt.hcl + ruleset_<카테고리>.hcl
         ├── settings/      # terragrunt.hcl + setting_<카테고리>.hcl
@@ -32,7 +32,7 @@ terraform/
 - 환경 변수는 `account.hcl`만 읽는다 (`CLOUDFLARE_ACCOUNT_ID`, `STATE_BUCKET`). 토큰과 R2 키는 provider·backend가 환경 변수로 직접 읽어 파일에 남지 않는다.
 - 생성 파일(`backend.tf`, `provider.tf`, `versions_override.tf`)은 git 제외. lock은 유닛 폴더에 커밋.
 - 모듈이 항목의 `zone_name`으로 존 ID(와 계정 ID)를 존마다 한 번 조회한다.
-- import: 모듈이 data source 로 이미 있는 리소스를 찾아 `import` 블록을 만든다 (유닛이 루트 모듈이라 가능). 이미 state 에 있으면 아무 일도 하지 않는다.
+- import: 처음 이관 때는 모듈이 data source 로 기존 리소스를 찾아 `import` 블록을 자동으로 만들었다. 2026-12-24 1단계 apply 로 모두 state 에 들어가 그 코드는 지웠다. 이제 Cloudflare 에 이미 있는 것을 코드에 추가하면 apply 전에 `terragrunt import '<주소>' <ID>` 로 가져온다 (ID 형식: DNS `<zone_id>/<record_id>`, 룰셋 `zones/<zone_id>/<ruleset_id>`, 존 설정 `<zone_id>/<setting_id>`, 커스텀 도메인 `<account_id>/<id>`, 라우트 `<zone_id>/<id>`, R2 `<account_id>/<name>/default`). 존 설정은 항상 있으므로 새 설정은 반드시 import 부터.
 - 파일 형식 (locals):
   - `dns_*.hcl`: `zone`, `records = { <이름> = { name, type, content, proxied?, ttl?, comment? } }`
   - `worker_*.hcl`: `zone`, `custom_domains = { <이름> = { hostname, service, environment? } }`, `routes = { <이름> = { pattern, script } }` (둘 다 선택)
@@ -59,4 +59,3 @@ make tf-test WORKING_DIR=terraform/catalog/modules
 
 - R2 백엔드 설정 (`endpoints`, `use_lockfile`): R2를 켠 뒤 첫 `init`에서 확인
 - 규칙 표현식: Cloudflare API가 apply 때 검사한다. plan은 문법을 못 잡는다
-- import 는 mock provider 로 테스트할 수 없다. 모듈 테스트는 import 대상이 없는 경우만 본다

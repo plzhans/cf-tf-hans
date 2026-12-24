@@ -8,7 +8,7 @@
 
 | 유닛 | 모듈 | 파일 |
 |---|---|---|
-| `r2` | r2-bucket | state 버킷 (import, prevent_destroy). `terragrunt.hcl`만 |
+| `r2` | r2-bucket | state 버킷 (prevent_destroy). `terragrunt.hcl`만 |
 | `dns` | dns-records | `dns_hansapp` (plzhans.com: api, admin, batch, local, docs-api), `dns_medifinder` (medifinder.kr: api, local, 인증 TXT) |
 | `rulesets` | rulesets | `ruleset_hansapp`, `ruleset_landing`, `ruleset_telegram-exporter` (plzhans.com), `ruleset_medifinder` (medifinder.kr: waf, ratelimit, config, redirect) |
 | `settings` | zone-settings | `setting_global` (plzhans.com: always_use_https, ipv6, replace_insecure_js, ssl), `setting_medifinder` (ipv6, replace_insecure_js) |
@@ -73,8 +73,9 @@ Worker 실행 요청은 정적 파일(`/assets/...`)을 뺀 페이지 요청과 
 
 예전 초안 프로젝트 두 곳(`~/projects/hans-api/terraform/cloudflare`, `~/projects/hans/plzhans-infra/terraform/plzhans`)은 쓰다가 버렸다. Cloudflare 관리는 이 프로젝트에서만 한다. 데이터는 초안을 참고해 실제 Cloudflare 값과 맞춰 옮겼다.
 
-- 각 모듈이 이미 있는 리소스를 찾아 import 한다 (DNS: name/type/content, 룰셋: phase, 커스텀 도메인: hostname, 라우트: pattern, 존 설정: 항상). 새로 만들지 않는다.
+- 이관 때는 각 모듈이 이미 있는 리소스를 찾아 자동으로 import 했다 (DNS: name/type/content, 룰셋: phase, 커스텀 도메인: hostname, 라우트: pattern, 존 설정: 항상). 1단계 apply 뒤 그 코드는 지웠다. 앞으로 기존 리소스를 추가할 때는 `terragrunt import` (DEVELOP.md).
 - 실제 state(R2)로 `make tf-plan`을 돌린 결과 (2026-12-24): **import 45, 새로 만듦 2(medifinder 봇 차단·속도 제한), 변경 0, 삭제 0**. 초안 값과 실제 값이 모두 같았다.
+- **1단계 apply 완료 (2026-12-24)**: import 45건을 state 에 등록 (추가·변경·삭제 0). 이후 plan: r2, dns, settings, workers 는 변경 없음, rulesets 는 medifinder.kr waf·ratelimit 생성 2건만 남음 (2단계, 승인 대기).
 
 | 유닛 | plan |
 |---|---|
@@ -153,7 +154,7 @@ direnv allow
 ### R2 state 버킷 (처음 한 번)
 
 1. 대시보드 → R2 → 켜기 (API 로는 못 켠다. 2026-12-24 켬)
-2. `scripts/create-state-bucket.sh --apply` → 버킷 `cf-tf-hans-tfstate` (apac). 이미 있으면 아무것도 안 한다. 토큰에 Account > Workers R2 Storage > Edit 필요 (2026-12-24 만듦). 이후에는 `r2` 유닛이 import 해서 관리한다
+2. `scripts/create-state-bucket.sh --apply` → 버킷 `cf-tf-hans-tfstate` (apac). 이미 있으면 아무것도 안 한다. 토큰에 Account > Workers R2 Storage > Edit 필요 (2026-12-24 만듦). 이후에는 `r2` 유닛이 관리한다 (import 완료)
 3. R2 → Manage API Tokens → Object Read & Write, 대상 버킷 하나 → `.env`에 키 2개
 
 ### 실행
@@ -216,3 +217,5 @@ scripts/spend-policies.sh --email <메일> --apply  # 승인 후
 - 2026-12-24: git 저장소로 만들고 첫 커밋. 룰셋 유닛 구조 변경: `phases/<phase>.hcl` 대신 유닛 폴더의 `<인프라>_<용도>.hcl`(waf, ratelimit, redirect, transform, cache, config, origin)을 공용 `terraform/accounts/rulesets.hcl`이 읽어 phase 별로 합친다. 합친 입력이 이전과 완전히 같고 plan 동일 (변경 0).
 - 2026-12-24: 룰셋 파일을 앱 카테고리 단위 `ruleset_<카테고리>.hcl`로 다시 나눔 (plzhans.com: hansapp, landing, telegram-exporter / medifinder.kr: medifinder). 파일 안에서 phase 키로 규칙을 나눈다. 합친 입력이 이전과 같고 plan 동일 (변경 0).
 - 2026-12-24: 폴더 구조를 앱별(`_global`, `hansapp`, `landing`, `medifinder`)에서 인프라별 유닛 5개(`r2`, `dns`, `rulesets`, `settings`, `workers`)로 바꿈. 각 유닛이 `<인프라>_<카테고리>.hcl`을 읽고, 존은 파일 안 `zone`에 적는다. 모듈 4개가 여러 존을 받도록 고침 (state 주소: `<카테고리>.<이름>`, 룰셋·설정은 `<존>/<phase|setting>`). `app.hcl`, `zone.hcl` 삭제 (medifinder 예외 UA·속도 제한 기준은 `ruleset_medifinder.hcl`로). apply 전이라 state 이동 없음. plan 합계 동일 (import 45, 생성 2, 변경·삭제 0).
+- 2026-12-24: 1단계 apply. r2 1, dns 15, settings 6, workers 16, rulesets 7(기존 룰셋만 -target) import. Cloudflare 설정 변경 없음. 남은 plan 은 medifinder.kr 룰셋 생성 2건.
+- 2026-12-24: import 정리. 모듈 5개에서 자동 import 블록과 기존 리소스 조회 data source 를 지움 (r2 `import_existing` 변수도). 정리 뒤 plan: r2·dns·settings·workers 변경 없음, rulesets 는 생성 2건 그대로.

@@ -3,7 +3,7 @@
 여러 존의 존·phase 별 entrypoint 룰셋(`cloudflare_ruleset`, kind `zone`)을 만든다. 존 ID는 항목의 `zone_name`으로 조회한다.
 
 - 룰셋은 phase 전체를 덮어쓴다. `rulesets`에 넣은 phase 의 규칙은 전부 여기서만 관리하고, 넣지 않은 phase 는 건드리지 않는다.
-- 같은 phase 의 룰셋이 이미 있으면 import 한다 (`data.cloudflare_rulesets` 로 찾음).
+- 같은 존·phase 의 룰셋이 이미 있으면 생성이 실패한다. 먼저 import 한다 (DEVELOP.md 참고).
 - `rules`는 phase 마다 모양이 달라 JSON 문자열로 받는다.
 
 | 입력 | 타입 | 설명 |
