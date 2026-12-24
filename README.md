@@ -39,6 +39,8 @@
 | 과도한 요청 (IP당 10초 20회 초과) | 속도 제한 (medifinder.kr) |
 | 비용 | 예산 알림 ($6~100 메일), 지출 정책 (Workers 초과 요금 1센트부터 차단) |
 
+> 지출 정책은 Cloudflare provider 에 리소스가 없다 ([이슈 #7473](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7473)). 그래서 `terraform_data` + `local-exec` 훅으로 REST API 를 직접 불러 만들고, state 에 남겨 중복 생성을 막는다 ([spend-policies 모듈](terraform/catalog/modules/cloudflare/spend-policies/README.md)).
+
 ## 3. 검증 및 배포
 
 ### 로컬
