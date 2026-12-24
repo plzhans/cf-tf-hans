@@ -16,4 +16,4 @@ Terraform 밖:
 |---|---|
 | `scripts/create-state-bucket.sh` | R2 버킷 `cf-tf-hans-tfstate` (state 용) |
 | (API, 1회) | 계정 토큰 `cf-tf-hans-terraform`, `cf-tf-hans-state-r2` |
-| `scripts/spend-policies.sh` | 지출 정책 `Workers $10 limit` (usage_block), `Workers $3 alert` (notification) |
+| `scripts/spend-policies.sh` | 지출 정책 `Workers overage block` (1센트 초과 시 usage_block + 메일) |
