@@ -76,6 +76,7 @@ Worker 실행 요청은 정적 파일(`/assets/...`)을 뺀 페이지 요청과 
 - 이관 때는 각 모듈이 이미 있는 리소스를 찾아 자동으로 import 했다 (DNS: name/type/content, 룰셋: phase, 커스텀 도메인: hostname, 라우트: pattern, 존 설정: 항상). 1단계 apply 뒤 그 코드는 지웠다. 앞으로 기존 리소스를 추가할 때는 `terragrunt import` (DEVELOP.md).
 - 실제 state(R2)로 `make tf-plan`을 돌린 결과 (2026-12-24): **import 45, 새로 만듦 2(medifinder 봇 차단·속도 제한), 변경 0, 삭제 0**. 초안 값과 실제 값이 모두 같았다.
 - **1단계 apply 완료 (2026-12-24)**: import 45건을 state 에 등록 (추가·변경·삭제 0). 이후 plan: r2, dns, settings, workers 는 변경 없음, rulesets 는 medifinder.kr waf·ratelimit 생성 2건만 남음 (2단계, 승인 대기).
+- **2단계 apply 완료 (2026-12-24)**: medifinder.kr 봇 차단(firewall_custom 3규칙)·속도 제한(ratelimit) 룰셋 생성. 이후 전체 plan 변경 없음. 확인: 일반 브라우저·Daum 앱·카카오톡 미리보기 200, Googlebot/애드센스 사칭·GPTBot·curl·빈 UA 403.
 
 | 유닛 | plan |
 |---|---|
@@ -105,11 +106,15 @@ http_request_firewall_custom: [ruleset_medifinder.hcl](terraform/accounts/main/r
 
 | 순서 | ref | 대상 | 동작 |
 |---|---|---|---|
-| 1 | `block_ai_seo_bots` | UA 목록(Exa, meta-webindexer, GPTBot, ClaudeBot, CCBot, PerplexityBot, AhrefsBot, SemrushBot, MJ12bot, DotBot 등) 또는 검증 카테고리 AI Crawler / AI Search / SEO (검색엔진 4종 UA 제외) | block |
-| 2 | `block_fake_search_engines` | UA에 googlebot / bingbot / yeti / daum이 있는데 `cf.client.bot`이 아님 | block |
-| 3 | `block_scrapers` | python-requests, Scrapy, curl, wget, Go-http-client 등, 빈 UA | block |
+| 1 | `block_verified_bots` | Cloudflare 검증 봇(`cf.client.bot`) 중 허용 목록에 없는 것 전부 (AI, SEO, 모니터링, Exa, meta-webindexer 등) | block |
+| 2 | `block_unverified_bots` | 검증 안 된 요청 중 UA에 bot / crawl / spider / scrap / slurp, 이름 목록(ExaUser, ChatGPT-User, Perplexity-User, anthropic-ai 등), 또는 검색엔진·애드센스 이름이 있는 것(사칭). 링크 미리보기와 `cubot`(휴대폰) 제외 | block |
+| 3 | `block_scrapers` | python-requests, curl, wget, Go-http-client, okhttp, HeadlessChrome 등, 빈 UA | block |
 
-예외 UA는 같은 파일의 `allowed_user_agents` (1, 3번에서 뺀다).
+허용 목록 (2026-12-24 사용자 결정: 검색엔진과 애드센스만 허용, 나머지 봇은 거절):
+- 검색엔진: Googlebot, Google-InspectionTool(Search Console), Bingbot, Yeti(네이버), Daum (`daum/`, `daumoa`. Daum 앱 인앱 브라우저 `DaumApps`와 겹치지 않게)
+- 애드센스: Mediapartners-Google, AdsBot-Google, Google-Display-Ads-Bot
+- 링크 미리보기: facebookexternalhit, kakaotalk-scrap, Twitterbot, Slackbot, Discordbot, TelegramBot, LinkedInBot, WhatsApp
+- 내 API·모니터링: `allowed_user_agents` (지금 비어 있음)
 
 http_ratelimit: 같은 파일의 `ratelimit` (Free 1개): 검증된 봇이 아니고 경로에 `.`이 없는(페이지) 요청을 IP당 10초 20회 넘으면 10초 차단.
 
@@ -173,7 +178,7 @@ scripts/spend-policies.sh --email <메일>          # dry-run
 scripts/spend-policies.sh --email <메일> --apply  # 승인 후
 ```
 
-한도 $10(도달 시 Workers 차단, 방문자는 1103 오류), 알림 $3(메일). 기본료 $5는 빠진다. Workers, Durable Objects만 막는다.
+기본료 $5에 포함된 사용량을 넘어 요금이 1센트라도 붙으면 Workers를 차단하고 메일을 보낸다 (2026-12-24 사용자 결정, 방문자는 1103 오류). Workers, Durable Objects만 막는다 (KV, R2 등은 못 막는다). medifinder 는 Pages 가 아니라 Workers 라 Workers Paid 가 대상.
 
 ## 되돌리기
 
@@ -219,3 +224,5 @@ scripts/spend-policies.sh --email <메일> --apply  # 승인 후
 - 2026-12-24: 폴더 구조를 앱별(`_global`, `hansapp`, `landing`, `medifinder`)에서 인프라별 유닛 5개(`r2`, `dns`, `rulesets`, `settings`, `workers`)로 바꿈. 각 유닛이 `<인프라>_<카테고리>.hcl`을 읽고, 존은 파일 안 `zone`에 적는다. 모듈 4개가 여러 존을 받도록 고침 (state 주소: `<카테고리>.<이름>`, 룰셋·설정은 `<존>/<phase|setting>`). `app.hcl`, `zone.hcl` 삭제 (medifinder 예외 UA·속도 제한 기준은 `ruleset_medifinder.hcl`로). apply 전이라 state 이동 없음. plan 합계 동일 (import 45, 생성 2, 변경·삭제 0).
 - 2026-12-24: 1단계 apply. r2 1, dns 15, settings 6, workers 16, rulesets 7(기존 룰셋만 -target) import. Cloudflare 설정 변경 없음. 남은 plan 은 medifinder.kr 룰셋 생성 2건.
 - 2026-12-24: import 정리. 모듈 5개에서 자동 import 블록과 기존 리소스 조회 data source 를 지움 (r2 `import_existing` 변수도). 정리 뒤 plan: r2·dns·settings·workers 변경 없음, rulesets 는 생성 2건 그대로.
+- 2026-12-24: 봇 차단 방식을 허용 목록으로 바꿈 (검색엔진·애드센스·링크 미리보기만 허용, 검증 봇은 나머지 전부 차단, 미검증 봇 UA·사칭·스크래퍼 차단). Daum 패턴을 `daum/`, `daumoa`로 좁힘 (Daum 앱 사용자 오차단 방지). 지출 정책을 "초과 요금 1센트부터 차단" 하나로 바꿈 (스크립트만, 실행 안 함).
+- 2026-12-24: 2단계 apply. medifinder.kr 에 봇 차단·속도 제한 룰셋 생성 (2 added). 외부에서 UA 별 요청으로 동작 확인. 개발 서버 접근 제한은 나중에 (사용자 결정). Sentry 는 브라우저가 sentry.io 로 직접 보내고 Uptime 모니터도 안 써서 예외 불필요.

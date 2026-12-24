@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Workers 지출 정책 (한도 $10 차단, $3 메일 알림). provider 에 리소스가 없어 cf CLI 로 만든다
+# Workers 지출 정책: 초과 요금이 생기는 즉시 차단 + 메일. provider 에 리소스가 없어 cf CLI 로 만든다
 # 기본은 dry-run: 기존 정책을 조회하고 만들 명령만 보여 준다. --apply 를 줘야 만든다
 #   scripts/spend-policies.sh --email me@example.com
 #   scripts/spend-policies.sh --email me@example.com --apply
@@ -21,9 +21,10 @@ done
 command -v cf >/dev/null || { echo "cf CLI 가 없다 (https://developers.cloudflare.com/billing/manage/spend-management/cli/)" >&2; exit 1; }
 
 # 이름, 금액(센트), 동작
+# 기본료($5)에 포함된 사용량을 넘어 요금이 1센트라도 붙으면 차단한다 (2026-12-24 사용자 결정).
+# API 가 1센트를 거절하면 가장 작은 허용값으로 낮춘다
 POLICIES=(
-  "Workers \$10 limit|1000|usage_block"
-  "Workers \$3 alert|300|notification"
+  "Workers overage block|1|usage_block"
 )
 
 echo "== 기존 정책"
