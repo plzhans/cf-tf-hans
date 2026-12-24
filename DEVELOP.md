@@ -70,6 +70,10 @@ make tf-test WORKING_DIR=terraform/catalog/modules
 - R2 백엔드 설정 (`endpoints`, `use_lockfile`): R2를 켠 뒤 첫 `init`에서 확인
 - 규칙 표현식: Cloudflare API가 apply 때 검사한다. plan은 문법을 못 잡는다
 
+## 현재 상태 (2026-12-25)
+
+지출 정책 apply 만 승인 대기. 나머지는 plan 변경 없음.
+
 ## 할 일
 
 - [ ] CI 에서 지출 정책 apply 승인
@@ -140,3 +144,4 @@ R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰�
 | 2026-12-25 | 공개 저장소, GitHub Actions CI |
 | 2026-12-25 | README 간소화 |
 | 2026-12-25 | README 에서 할 일·변경 이력을 DEVELOP.md 로 옮김 |
+| 2026-12-25 | README 의 현재 상태도 DEVELOP.md 로 |
