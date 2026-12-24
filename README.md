@@ -10,8 +10,10 @@
 |---|---|---|
 | `r2` | r2-bucket | state 버킷 (prevent_destroy). `terragrunt.hcl`만 |
 | `dns` | dns-records | `dns_hansapp` (plzhans.com: api, admin, batch, local, docs-api), `dns_medifinder` (medifinder.kr: api, local, 인증 TXT) |
-| `rulesets` | rulesets | `ruleset_hansapp`, `ruleset_landing`, `ruleset_telegram-exporter` (plzhans.com), `ruleset_medifinder` (medifinder.kr: waf, ratelimit, config, redirect) |
+| `rulesets` | rulesets | `ruleset_bots` (두 존 공통 봇 차단), `ruleset_hansapp`, `ruleset_landing`, `ruleset_telegram-exporter` (plzhans.com), `ruleset_medifinder` (medifinder.kr: ratelimit, config, redirect) |
 | `settings` | zone-settings | `setting_global` (plzhans.com: always_use_https, ipv6, replace_insecure_js, ssl), `setting_medifinder` (ipv6, replace_insecure_js) |
+| `bots` | bot-management | `bot_global` (두 존: Cloudflare 관리형 AI 크롤러 차단 켬, Bot Fight Mode 끔, 관리형 robots.txt 는 지금 값 고정) |
+| `notifications` | notification-policies | `notification_billing` (예산 알림: Cloudflare 가 자동으로 만든 것을 import. 금액은 `account.hcl`의 `spend_budget_alert_dollars`, 메일은 `.env`의 `SPEND_ALERT_EMAILS`) |
 | `workers` | workers-domains | `worker_hansapp` (auth, console, docs, sitemap), `worker_landing` (plzhans.com 랜딩), `worker_medifinder` (web, sitemap) |
 
 카테고리:
@@ -102,21 +104,21 @@ Worker 실행 요청은 정적 파일(`/assets/...`)을 뺀 페이지 요청과 
 
 ## 차단 규칙
 
-http_request_firewall_custom: [ruleset_medifinder.hcl](terraform/accounts/main/rulesets/ruleset_medifinder.hcl)의 `waf` (Free 최대 5개 중 3개 사용):
+http_request_firewall_custom: [ruleset_bots.hcl](terraform/accounts/main/rulesets/ruleset_bots.hcl) (**모든 존 공통**: medifinder.kr, plzhans.com. Free 존마다 최대 5개 중 4개 사용):
 
 | 순서 | ref | 대상 | 동작 |
 |---|---|---|---|
-| 1 | `block_verified_bots` | Cloudflare 검증 봇(`cf.client.bot`) 중 허용 목록에 없는 것 전부 (AI, SEO, 모니터링, Exa, meta-webindexer 등) | block |
-| 2 | `block_unverified_bots` | 검증 안 된 요청 중 UA에 bot / crawl / spider / scrap / slurp, 이름 목록(ExaUser, ChatGPT-User, Perplexity-User, anthropic-ai 등), 또는 검색엔진·애드센스 이름이 있는 것(사칭). 링크 미리보기와 `cubot`(휴대폰) 제외 | block |
-| 3 | `block_scrapers` | python-requests, curl, wget, Go-http-client, okhttp, HeadlessChrome 등, 빈 UA | block |
+| 1 | `block_ai_bots` | Cloudflare 관리형 AI 차단에 안 걸리는 AI 봇만: ExaSearchBot, ExaUser, meta-webindexer (Cloudflare 가 검색엔진·미리보기로 분류) | block |
+| 2 | `block_seo_bots` | SEO 분석 업체 크롤러 UA 목록(Ahrefs, Semrush, MJ12, DotBot, DataForSeo, SERanking 등) 또는 검증 카테고리 SEO. 검색 색인과는 무관 (색인은 Googlebot·Yeti·Bingbot·Daum) | block |
+| 3 | `block_fake_search_engines` | UA는 검색엔진·애드센스인데 Cloudflare 검증 봇이 아님 (사칭) | block |
+| 4 | `block_scrapers` | python-requests, curl, wget, Go-http-client 등, 빈 UA | block |
 
-허용 목록 (2026-12-24 사용자 결정: 검색엔진과 애드센스만 허용, 나머지 봇은 거절):
-- 검색엔진: Googlebot, Google-InspectionTool(Search Console), Bingbot, Yeti(네이버), Daum (`daum/`, `daumoa`. Daum 앱 인앱 브라우저 `DaumApps`와 겹치지 않게)
-- 애드센스: Mediapartners-Google, AdsBot-Google, Google-Display-Ads-Bot
-- 링크 미리보기: facebookexternalhit, kakaotalk-scrap, Twitterbot, Slackbot, Discordbot, TelegramBot, LinkedInBot, WhatsApp
-- 내 API·모니터링: `allowed_user_agents` (지금 비어 있음)
+AI 크롤러 대부분은 Cloudflare 관리형 기능(`bots/bot_global.hcl`의 `ai_bots_protection = "block"`)이 막는다. 목록은 Cloudflare 가 갱신한다 (2026-12-25 사용자 결정). 커스텀 규칙은 그 기능이 못 잡는 것만 맡는다. 기본은 허용하고 위 목록만 막는다 (2026-12-24 사용자 결정: 허용 목록 방식은 끝이 없어 차단 목록으로 되돌림). 링크 미리보기, 모니터링, 기타 봇은 통과한다.
+- 막지 않는 기준 UA (카테고리 차단·사칭 판단용): 검색엔진 Googlebot, Google-InspectionTool, Bingbot, Yeti, Daum(`daum/`, `daumoa`), 애드센스 Mediapartners-Google, AdsBot-Google, Google-Display-Ads-Bot
+- 내 API·모니터링 예외: `allowed_user_agents` (지금 비어 있음)
+- 4번(스크래퍼)은 서버끼리 부르는 호스트 `api_hosts`(api, develop-api, auth, develop-auth.plzhans.com)에서는 건너뛴다. 앱 백엔드·배치·웹훅이 라이브러리 UA나 빈 UA 로 올 수 있어서다
 
-http_ratelimit: 같은 파일의 `ratelimit` (Free 1개): 검증된 봇이 아니고 경로에 `.`이 없는(페이지) 요청을 IP당 10초 20회 넘으면 10초 차단.
+http_ratelimit: [ruleset_medifinder.hcl](terraform/accounts/main/rulesets/ruleset_medifinder.hcl)의 `ratelimit` (medifinder.kr 만. plzhans.com 은 API 가 있어 걸지 않음) (Free 1개): 검증된 봇이 아니고 경로에 `.`이 없는(페이지) 요청을 IP당 10초 20회 넘으면 10초 차단.
 
 허용 규칙은 따로 두지 않는다. 위 규칙에 안 걸리면 통과한다.
 
@@ -174,16 +176,16 @@ make tf-apply WORKING_DIR=rulesets   # 승인 후
 ### 지출 정책 (Workers Paid 결제 후)
 
 ```bash
-scripts/spend-policies.sh --email <메일>          # dry-run
-scripts/spend-policies.sh --email <메일> --apply  # 승인 후
+scripts/spend-policies.sh            # dry-run. 메일은 .env 의 SPEND_ALERT_EMAILS (또는 --email)
+scripts/spend-policies.sh --apply    # 승인 후
 ```
 
-기본료 $5에 포함된 사용량을 넘어 요금이 1센트라도 붙으면 Workers를 차단하고 메일을 보낸다 (2026-12-24 사용자 결정, 방문자는 1103 오류). Workers, Durable Objects만 막는다 (KV, R2 등은 못 막는다). medifinder 는 Pages 가 아니라 Workers 라 Workers Paid 가 대상.
+기준은 [account.hcl](terraform/accounts/main/account.hcl)의 `spend_policies`에 적는다 (스크립트가 terragrunt 로 읽는다). 지금 값: 기본료 $5에 포함된 사용량을 넘어 요금이 1센트라도 붙으면 Workers를 차단하고 메일을 보낸다 (2026-12-24 사용자 결정, 방문자는 1103 오류). Workers, Durable Objects만 막는다 (KV, R2 등은 못 막는다). medifinder 는 Pages 가 아니라 Workers 라 Workers Paid 가 대상.
 
 ## 되돌리기
 
 - 규칙 하나 끄기: 해당 규칙에 `enabled = false` → apply
-- 봇 차단·속도 제한 전부 되돌리기: `ruleset_medifinder.hcl`에서 `rules.waf`, `rules.ratelimit`(와 `rulesets`의 같은 키)를 지우고 apply (원래 없던 룰셋이라 삭제된다)
+- 봇 차단·속도 제한 전부 되돌리기: `ruleset_bots.hcl`을 지우고(봇 차단), `ruleset_medifinder.hcl`에서 `rules.ratelimit`(와 `rulesets`의 같은 키)를 지우고 apply (원래 없던 룰셋이라 삭제된다)
 - import 한 리소스를 관리에서만 빼기: 코드에서 지우기 전에 `removed { lifecycle { destroy = false } }`. 그냥 지우고 apply 하면 실제 리소스가 삭제된다
 - 급할 때: 대시보드 → Security → WAF → Custom rules / Rate limiting rules에서 규칙 끄기 (다음 apply 때 다시 켜진다)
 - 지출 정책: `cf billing spend-policies delete`
@@ -226,3 +228,10 @@ scripts/spend-policies.sh --email <메일> --apply  # 승인 후
 - 2026-12-24: import 정리. 모듈 5개에서 자동 import 블록과 기존 리소스 조회 data source 를 지움 (r2 `import_existing` 변수도). 정리 뒤 plan: r2·dns·settings·workers 변경 없음, rulesets 는 생성 2건 그대로.
 - 2026-12-24: 봇 차단 방식을 허용 목록으로 바꿈 (검색엔진·애드센스·링크 미리보기만 허용, 검증 봇은 나머지 전부 차단, 미검증 봇 UA·사칭·스크래퍼 차단). Daum 패턴을 `daum/`, `daumoa`로 좁힘 (Daum 앱 사용자 오차단 방지). 지출 정책을 "초과 요금 1센트부터 차단" 하나로 바꿈 (스크립트만, 실행 안 함).
 - 2026-12-24: 2단계 apply. medifinder.kr 에 봇 차단·속도 제한 룰셋 생성 (2 added). 외부에서 UA 별 요청으로 동작 확인. 개발 서버 접근 제한은 나중에 (사용자 결정). Sentry 는 브라우저가 sentry.io 로 직접 보내고 Uptime 모니터도 안 써서 예외 불필요.
+- 2026-12-24: 봇 차단을 허용 목록에서 차단 목록으로 되돌림 (사용자 결정). 규칙 4개: AI(이름 + AI Crawler/AI Search/AI Assistant 카테고리), SEO, 검색엔진·애드센스 사칭, 스크래퍼. plan: firewall_custom 룰셋 변경 1.
+- 2026-12-24: SEO 분석 봇(Ahrefs, Semrush 등)은 막기로 결정 (사용자). 검색 색인과 무관함을 확인.
+- 2026-12-24: 봇 차단 규칙을 `ruleset_bots.hcl`로 빼서 모든 존(medifinder.kr, plzhans.com)에 공통 적용 (사용자 결정). 룰셋 파일에 `zones = [...]` 지원 추가. plzhans.com 은 API·인증 호스트에서 스크래퍼 규칙만 건너뜀. 속도 제한은 medifinder.kr 만. plan: plzhans.com firewall_custom 생성 1, medifinder.kr 변경 1.
+- 2026-12-25: AI 크롤러 차단을 Cloudflare 관리형 기능으로 (사용자 결정). `bot-management` 모듈과 `bots` 유닛 추가 (두 존 ai_bots_protection=block, fight_mode=false, 관리형 robots.txt·AI 학습 정책은 지금 값 고정. provider 가 robots.txt 를 끄려고 해서). 커스텀 AI 규칙은 Exa·meta-webindexer 3개 UA 만 남기고 AI 카테고리 조건 제거.
+- 2026-12-25: 지출 정책 기준을 `account.hcl`의 `spend_policies`로 옮김 (사용자 요청). 알림 메일은 `.env`의 `SPEND_ALERT_EMAILS`. 스크립트는 이 값을 읽어 cf CLI 명령을 만든다.
+- 2026-12-25: 예산 알림과 지출 정책을 둘 다 쓰기로 함 (사용자). Cloudflare 가 2026-12-24 자동으로 만든 "Default budget alert"(총 지출 $10/20/50/100)를 `notifications` 유닛으로 가져와 $6 단계를 더하고 받는 메일을 `SPEND_ALERT_EMAILS`(gmail)로 바꾸는 plan. 지출 정책(차단)은 provider 미지원(이슈 #7473)이라 `terraform_data` + cf CLI 훅으로 state 관리하는 안을 검토 중 (cf CLI 설치 후).
+- 2026-12-25: 알림 메일 변수를 `SPEND_ALERT_EMAILS`(쉼표로 여러 개)로 바꿈. `account.hcl`의 `spend_alert_emails`가 목록으로 나눠 예산 알림·지출 정책에 넘긴다.
