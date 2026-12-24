@@ -2,7 +2,7 @@
 
 개인 사이트의 Cloudflare 인프라 설정을 보관하고 관리하기 위한 Terraform 프로젝트다.
 
-- **관리 대상:** `medifinder.kr`, `plzhans.com` 두 존의 다음 설정
+- **관리 대상:** [medifinder.kr](https://medifinder.kr), [plzhans.com](https://plzhans.com) 두 존의 다음 설정
   - DNS, 룰셋, 존 설정, Worker 주소
   - 봇 차단
   - 결제 알림, 지출 정책
