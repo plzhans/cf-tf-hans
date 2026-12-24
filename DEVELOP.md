@@ -129,3 +129,14 @@ R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰�
 - 규칙 끄기: `enabled = false` → apply. 급하면 대시보드 WAF 에서 끄기 (다음 apply 때 다시 켜짐)
 - 지출 정책으로 Workers 멈춤: 대시보드 Billing → Spend policies 에서 끄거나 금액 올리고 apply
 - 관리에서만 빼기: 지우기 전에 `removed { lifecycle { destroy = false } }`
+
+## 변경 이력
+
+| 날짜 | 내용 |
+|---|---|
+| 2026-12-24 | 프로젝트 생성, 기존 설정 45개 import, 인프라별 유닛 구조 |
+| 2026-12-24 | 봇 차단·속도 제한 적용 (두 존 공통) |
+| 2026-12-25 | AI 봇은 Cloudflare 관리형 차단으로, 예산 알림·지출 정책 추가 |
+| 2026-12-25 | 공개 저장소, GitHub Actions CI |
+| 2026-12-25 | README 간소화 |
+| 2026-12-25 | README 에서 할 일·변경 이력을 DEVELOP.md 로 옮김 |
