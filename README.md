@@ -49,9 +49,6 @@
 | 과도한 요청 (IP당 10초 20회 초과) | 속도 제한 | medifinder.kr |
 | 비용 초과 | 예산 알림 ($6~100), 지출 정책 (Workers 초과 요금 1센트부터 차단) | 계정 |
 
-> [!NOTE]
-> 지출 정책은 Cloudflare provider 에 리소스가 없다 ([#7473](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7473)). `terraform_data` + `local-exec` 훅으로 REST API 를 직접 호출해 만들고, state 에 남겨 중복 생성을 막는다 ([spend-policies](terraform/catalog/modules/cloudflare/spend-policies/README.md)).
-
 ## Usage
 
 ### Local
