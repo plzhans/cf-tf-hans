@@ -51,9 +51,21 @@ terraform/
 
 ## 검증
 
+포맷 (저장소 루트에서):
+
 ```bash
 make tf-fmt WORKING_DIR=terraform
+```
+
+validate:
+
+```bash
 make tf-validate WORKING_DIR=terraform/accounts/main
+```
+
+모듈 테스트 (모듈을 바꿨을 때):
+
+```bash
 make tf-test WORKING_DIR=terraform/catalog/modules
 ```
 
@@ -151,3 +163,4 @@ R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰�
 | 2026-12-25 | CI 에서 plan.log 아티팩트 업로드 제거 (공개 저장소라 누구나 받을 수 있고 Secrets 마스킹이 파일에는 안 됨). 기존 아티팩트 삭제 |
 | 2026-12-25 | README: 지출 정책 구현 NOTE 제거 (DEVELOP.md 운영 메모에 있음) |
 | 2026-12-25 | 지출 정책 provider 전환 이슈 #1 등록, 운영 메모에 링크 |
+| 2026-12-25 | README·DEVELOP 명령 코드 블록을 명령 하나씩 나눔 (복사용) |
