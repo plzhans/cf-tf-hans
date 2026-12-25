@@ -53,15 +53,38 @@
 
 ### Local
 
-`.env` 를 인증에 쓰고 `make` 로 검증과 plan 을 한다.
+`.env` 를 인증에 쓰고 `make` 로 검증과 plan 을 한다. 명령은 모두 `terraform/accounts/main` 에서 실행한다.
 
 ```bash
 cd terraform/accounts/main
-cp .env.example .env && direnv allow   # 최초 1회
+```
 
-make tf-validate                        # fmt, validate
-make tf-plan                            # 전체 plan
-make tf-plan WORKING_DIR=rulesets       # 폴더 단위 plan
+최초 1회: `.env` 를 만들고 값을 채운 뒤 direnv 로 불러온다.
+
+```bash
+cp .env.example .env
+```
+
+```bash
+direnv allow
+```
+
+검증 (fmt, validate):
+
+```bash
+make tf-validate
+```
+
+전체 plan:
+
+```bash
+make tf-plan
+```
+
+폴더 단위 plan (예: rulesets):
+
+```bash
+make tf-plan WORKING_DIR=rulesets
 ```
 
 ### CI/CD
