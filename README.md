@@ -71,16 +71,10 @@ cp .env.example .env
 make tf-validate
 ```
 
-전체 plan:
+plan (폴더 하나만 보려면 `WORKING_DIR=<폴더>` 를 붙인다. 예: `WORKING_DIR=rulesets`):
 
 ```bash
 make tf-plan
-```
-
-폴더 단위 plan (예: rulesets):
-
-```bash
-make tf-plan WORKING_DIR=rulesets
 ```
 
 ### CI/CD
