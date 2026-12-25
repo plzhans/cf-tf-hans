@@ -102,7 +102,7 @@ make tf-test WORKING_DIR=terraform/catalog/modules
 ### 지출 정책 상세
 
 - Workers Paid 기본료 $5 는 계산에서 빠진다. Workers, Durable Objects 만 막는다 (KV, R2 는 못 막음). 차단되면 방문자는 1103 오류.
-- provider 미지원(이슈 #7473)이라 `terraform_data` + REST API 훅 (`spend-policies` 모듈 README). 값을 바꾸면 replace 가 정상. 메일은 정책당 한 주소 (`SPEND_ALERT_EMAILS`의 첫 주소).
+- provider 미지원([이슈 #7473](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7473))이라 `terraform_data` + REST API 훅 (`spend-policies` 모듈 README). 값을 바꾸면 replace 가 정상. 메일은 정책당 한 주소 (`SPEND_ALERT_EMAILS`의 첫 주소).
 
 ### make 명령 전체
 
@@ -149,3 +149,4 @@ R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰�
 | 2026-12-25 | DNS 서버 IP 를 코드에서 빼 `.env`·GitHub Secrets 로 (`HANSAPP_SERVER_IP`, `HANSAPP_PRIVATE_IP`, `MEDIFINDER_API_IP`). git 이력에서도 제거 |
 | 2026-12-25 | spend 모듈: 메일이 공개 CI 로그에 찍히던 것 수정 (output·triggers_replace sensitive, drift 경고는 이름만). plan: 값은 그대로, sensitive 표시만 바뀌는 in-place 1 |
 | 2026-12-25 | CI 에서 plan.log 아티팩트 업로드 제거 (공개 저장소라 누구나 받을 수 있고 Secrets 마스킹이 파일에는 안 됨). 기존 아티팩트 삭제 |
+| 2026-12-25 | README: 지출 정책 구현 NOTE 제거 (DEVELOP.md 운영 메모에 있음) |
