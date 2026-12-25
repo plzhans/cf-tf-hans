@@ -165,3 +165,4 @@ R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰�
 | 2026-12-25 | 지출 정책 provider 전환 이슈 #1 등록, 운영 메모에 링크 |
 | 2026-12-25 | README·DEVELOP 명령 코드 블록을 명령 하나씩 나눔 (복사용) |
 | 2026-12-25 | README 에서 direnv 명령 제거 (선택 사항. 계정 폴더 `.envrc` 는 그대로) |
+| 2026-12-25 | README: 폴더 단위 plan 을 별도 명령 대신 `WORKING_DIR` 옵션 설명으로 |
