@@ -13,3 +13,10 @@ variable "records" {
   default  = {}
   nullable = false
 }
+
+variable "default_tags" {
+  description = "Resource Tagging 공통 태그 (cloudflare.hcl 이 넣는다). 비우면 태그를 달지 않는다"
+  type        = map(string)
+  default     = {}
+  nullable    = false
+}

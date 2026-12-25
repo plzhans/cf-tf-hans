@@ -21,3 +21,12 @@ resource "cloudflare_ruleset" "this" {
   description = each.value.description
   rules       = jsondecode(each.value.rules)
 }
+
+module "tags" {
+  source = "../resource-tags"
+
+  tags = var.default_tags
+  resources = length(var.default_tags) == 0 ? {} : {
+    for k, r in cloudflare_ruleset.this : k => { scope = "zones", scope_id = r.zone_id, type = "zone_ruleset", id = r.id }
+  }
+}
