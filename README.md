@@ -59,14 +59,10 @@
 cd terraform/accounts/main
 ```
 
-최초 1회: `.env` 를 만들고 값을 채운 뒤 direnv 로 불러온다.
+최초 1회: `.env` 를 만들고 값을 채운다. `make` 는 `.env` 를 직접 읽지 않으니 환경 변수로 불러온 상태에서 실행한다.
 
 ```bash
 cp .env.example .env
-```
-
-```bash
-direnv allow
 ```
 
 검증 (fmt, validate):
