@@ -22,3 +22,15 @@ resource "cloudflare_dns_record" "this" {
   ttl     = each.value.ttl
   comment = each.value.comment
 }
+
+module "tags" {
+  source = "../resource-tags"
+
+  tags = var.default_tags
+  resources = length(var.default_tags) == 0 ? {} : {
+    for k, r in cloudflare_dns_record.this : k => {
+      scope = "zones", scope_id = r.zone_id, type = "dns_record", id = r.id
+      tags  = { category = split(".", k)[0] }
+    }
+  }
+}

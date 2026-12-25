@@ -20,3 +20,12 @@ resource "cloudflare_notification_policy" "this" {
     email = [for e in each.value.emails : { id = e }]
   }
 }
+
+module "tags" {
+  source = "../resource-tags"
+
+  tags = var.default_tags
+  resources = length(var.default_tags) == 0 ? {} : {
+    for k, p in cloudflare_notification_policy.this : k => { scope = "accounts", scope_id = var.account_id, type = "alerting_policy", id = p.id }
+  }
+}

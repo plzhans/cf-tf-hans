@@ -25,3 +25,13 @@ terraform {
 }
 EOT
 }
+
+# AWS provider 의 default_tags 처럼 모든 유닛에 같은 태그를 넘긴다 (Resource Tagging, resource-tags 모듈)
+# 태그를 지원하는 모듈만 받는다: dns_record, zone_ruleset, alerting_policy, r2_bucket, worker_route
+inputs = {
+  default_tags = {
+    managed-by = "terraform"
+    repo       = "cf-tf-hans"
+    unit       = basename(get_terragrunt_dir())
+  }
+}

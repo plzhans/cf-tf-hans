@@ -30,3 +30,16 @@ resource "cloudflare_workers_route" "this" {
   pattern = each.value.pattern
   script  = each.value.script
 }
+
+# 커스텀 도메인은 Resource Tagging 대상이 아니다. 라우트만
+module "tags" {
+  source = "../resource-tags"
+
+  tags = var.default_tags
+  resources = length(var.default_tags) == 0 ? {} : {
+    for k, r in cloudflare_workers_route.this : k => {
+      scope = "zones", scope_id = r.zone_id, type = "worker_route", id = r.id
+      tags  = { category = split(".", k)[0] }
+    }
+  }
+}

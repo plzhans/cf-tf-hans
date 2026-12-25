@@ -13,12 +13,13 @@ terraform/
 │   ├── rulesets/          # 존·phase 별 entrypoint 룰셋 (map, 항목마다 zone_name, phase)
 │   ├── dns-records/       # DNS 레코드 (map, 항목마다 zone_name)
 │   ├── spend-policies/    # 지출 정책 (terraform_data + REST API 훅, provider 미지원)
+│   ├── resource-tags/     # Resource Tagging (terraform_data + REST API 훅). 다른 모듈이 안에서 부른다
 │   ├── zone-settings/     # 존 설정 (map, 항목마다 zone_name, setting_id)
 │   ├── workers-domains/   # Worker 커스텀 도메인 / 라우트 (map, 항목마다 zone_name)
 │   └── r2-bucket/         # R2 버킷 하나 (state 버킷, prevent_destroy)
 └── accounts/
     ├── root.hcl           # remote_state (R2)
-    ├── cloudflare.hcl     # provider.tf, versions_override.tf 생성 (provider 5.30.0 고정)
+    ├── cloudflare.hcl     # provider.tf, versions_override.tf 생성 (provider 5.30.0 고정), default_tags
     └── main/              # Cloudflare 계정
         ├── account.hcl    # 계정 ID, state 버킷
         ├── .env / .env.example / .envrc / Makefile
@@ -116,6 +117,13 @@ make tf-test WORKING_DIR=terraform/catalog/modules
 - Workers Paid 기본료 $5 는 계산에서 빠진다. Workers, Durable Objects 만 막는다 (KV, R2 는 못 막음). 차단되면 방문자는 1103 오류.
 - provider 미지원([이슈 #7473](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7473))이라 `terraform_data` + REST API 훅 (`spend-policies` 모듈 README). provider 리소스가 생기면 전환: [#1](https://github.com/plzhans/cf-tf-hans/issues/1). 값을 바꾸면 replace 가 정상. 메일은 정책당 한 주소 (`SPEND_ALERT_EMAILS`의 첫 주소).
 
+### 리소스 태그 상세
+- AWS provider 의 `default_tags` 처럼 `accounts/cloudflare.hcl` 의 `default_tags`(`managed-by=terraform`, `repo=cf-tf-hans`, `unit=<폴더>`)를 모든 유닛에 넘긴다. dns 레코드와 Worker 라우트는 `category=<카테고리>` 를 더한다.
+- 태그가 붙는 것: DNS 레코드, 존 룰셋, 알림 정책, R2 버킷, Worker 라우트. 존 설정·봇 설정·Worker 커스텀 도메인·지출 정책은 Resource Tagging 대상이 아니다. 존 자체는 Terraform 이 만든 것이 아니라 달지 않는다.
+- Resource Tagging(2026-04 공개 베타, 모든 플랜)은 provider 미지원이라 `resource-tags` 모듈의 REST API 훅. 태그를 바꾸면 replace(지우고 다시 단다). 대시보드에서 단 태그는 다음 apply 때 덮어쓰고, 대시보드에서 바꾼 것은 감지하지 않는다. provider 전환은 이슈 #1.
+- DNS 레코드 자체의 `tags` 필드는 Pro 이상이라 쓰지 않는다 (Free 에서는 API 가 거부).
+- 대시보드: Manage Account > Resource Tagging 에서 태그로 거른다.
+
 ### make 명령 전체
 
 `terraform/accounts/main`에서 (direnv 로 `.env`): `tf-plan`, `tf-apply`, `tf-validate`, `tf-init`(backend 바뀌었을 때), `tf-lock`(provider 버전 바꿨을 때, 리눅스·맥 해시), `tf-clean`(캐시 삭제). `WORKING_DIR=<유닛>`으로 좁힌다.
@@ -166,3 +174,4 @@ R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰�
 | 2026-12-25 | README·DEVELOP 명령 코드 블록을 명령 하나씩 나눔 (복사용) |
 | 2026-12-25 | README 에서 direnv 명령 제거 (선택 사항. 계정 폴더 `.envrc` 는 그대로) |
 | 2026-12-25 | README: 폴더 단위 plan 을 별도 명령 대신 `WORKING_DIR` 옵션 설명으로 |
+| 2026-12-25 | Resource Tagging: `resource-tags` 모듈 + `cloudflare.hcl` `default_tags`. dns·rulesets·notifications·r2·workers 에 태그 (plan: 태그 훅 35 add, destroy·replace 없음) |
