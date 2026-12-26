@@ -90,7 +90,7 @@ make tf-test WORKING_DIR=terraform/catalog/modules
 ## 할 일
 
 - [x] CI 에서 지출 정책 apply 승인 (2026-12-25)
-- [ ] Workers Paid 결제
+- [x] Workers Paid 결제 (2026-12-26 확인: 계정 구독에 Workers Paid $5. 나머지는 Free / $0)
 - [ ] 이전 토큰 폐기, 토큰 권한 줄이기 (필요 권한: DEVELOP.md)
 - [ ] Search Console, 네이버 서치어드바이저 수집 테스트
 - [ ] 결정: workers.dev 끄기 (차단 우회 경로), 개발 서버 접근 제한
@@ -175,3 +175,4 @@ R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰�
 | 2026-12-25 | README 에서 direnv 명령 제거 (선택 사항. 계정 폴더 `.envrc` 는 그대로) |
 | 2026-12-25 | README: 폴더 단위 plan 을 별도 명령 대신 `WORKING_DIR` 옵션 설명으로 |
 | 2026-12-25 | Resource Tagging: `resource-tags` 모듈 + `cloudflare.hcl` `default_tags`. dns·rulesets·notifications·r2·workers 에 태그 (plan: 태그 훅 35 add, destroy·replace 없음) |
+| 2026-12-26 | Workers Paid 활성 확인 ($5/월, 나머지 무료). 방침: 추가 비용 없음. README 요금 열 갱신 |

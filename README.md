@@ -33,8 +33,8 @@
 | `settings` | 존 설정 | 무료 |
 | `bots` | AI 봇 차단 | 무료 |
 | `notifications` | 예산 알림 | 무료 |
-| `spend` | 지출 정책 | 무료 (Workers Paid 에서 의미 있음) |
-| `workers` | Worker 커스텀 도메인, 라우트 | 무료 (하루 10만 요청). Workers Paid 전환 예정: 월 $5 + 초과분 |
+| `spend` | 지출 정책 (Workers 초과 요금 차단) | 무료 |
+| `workers` | Worker 커스텀 도메인, 라우트 | Workers Paid 월 $5 (초과분은 지출 정책이 차단) |
 
 모듈은 `terraform/catalog/modules/cloudflare/`에 있다.
 
