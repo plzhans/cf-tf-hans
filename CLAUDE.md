@@ -1,5 +1,6 @@
 - 수정 전 README.md / DEVELOP.md 관련 절 읽기. 구조와 관례는 ~/projects/vpn-infra 를 따른다 (그 폴더는 읽기 전용).
 - 폴더: `terraform/accounts/main/<인프라>` (r2, dns, rulesets, settings, bots, notifications, spend, workers) 마다 유닛 하나. 그 안에 `<접두사>_<카테고리>.hcl` (dns_, ruleset_, setting_, bot_, notification_, spend_, worker_). 카테고리는 앱 단위 (global, hansapp, landing, telegram-exporter, medifinder), 존은 파일 안 `zone`. 존 단위로 하나뿐인 것(룰셋 phase, 존 설정)은 유닛이 합치므로 카테고리 파일에 나눠 써도 된다. 같은 존의 존 설정은 한 파일에만.
+- 비용: Workers Paid($5/월)만 유료, 나머지는 Free. 추가 비용이 생길 수 있는 기능(유료 플랜·애드온, 포함량 초과 과금 기능)은 켜기 전에 비용을 알리고 묻는다.
 - 검색엔진과 일반 방문자는 절대 막지 않는다. 애매한 봇은 막지 말고 사용자에게 묻는다.
 - apply, destroy, 지출 정책 생성은 plan / 차단 대상을 보여 주고 승인받은 뒤에만. plan 에 destroy / replace 가 있으면 멈추고 알린다.
 - 이미 있는 리소스는 새로 만들지 말고 apply 전에 `terragrunt import` 로 가져온다 (모듈에 자동 import 는 없다. 룰셋은 phase 전체를 덮어쓴다).
