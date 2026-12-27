@@ -93,7 +93,8 @@ make tf-test WORKING_DIR=terraform/catalog/modules
 - [x] Workers Paid 결제 (2026-12-26 확인: 계정 구독에 Workers Paid $5. 나머지는 Free / $0)
 - [ ] 이전 토큰 폐기, 토큰 권한 줄이기 (필요 권한: DEVELOP.md). 지금 토큰에 API Tokens 권한이 없어 API 로는 못 한다 (2026-12-27). `.env` 의 OLD 토큰 줄은 이미 없음
 - [ ] Search Console, 네이버 서치어드바이저 수집 테스트 (2026-12-27 Security Events 로 확인하다 관리형 AI 검색 차단이 검색엔진을 막는 것을 발견, 수정. 적용 후 다시 확인)
-- [ ] 결정: workers.dev 끄기 (차단 우회 경로), 개발 서버 접근 제한
+- [x] 결정: workers.dev 는 유지 (2026-12-27 사용자 결정. 차단 우회 경로라는 점은 알고 둠)
+- [ ] 결정: 개발 서버 접근 제한 (나중에)
 
 ## 운영 메모 (README 에서 옮김)
 
@@ -187,3 +188,4 @@ R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰�
 | 2026-12-27 | 무료 알림 4개 추가 (DDoS, Universal SSL, Security Insights, Passive Origin Monitoring). Web Analytics 는 이미 켜져 있음 확인 |
 | 2026-12-27 | 긴급: 관리형 AI 검색 차단이 Googlebot·Bingbot·Yeti·YandexBot 을 막고 있어 `aisearch` = disabled. AI 전용 검색 봇은 직접 규칙 ① UA 목록으로 |
 | 2026-12-27 | Epochal-Search·Epochal-User 차단 추가 (AI 에이전트용 검색 API 크롤러, 사용자 결정) |
+| 2026-12-27 | 결정: workers.dev 유지 |
