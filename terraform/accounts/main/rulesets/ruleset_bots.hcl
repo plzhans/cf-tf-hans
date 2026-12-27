@@ -21,10 +21,15 @@ locals {
   adsense = ["mediapartners-google", "adsbot-google", "google-display-ads-bot"]
 
   # ---- 차단
-  # AI 크롤러는 Cloudflare 관리형 차단(bots/bot_global.hcl 의 ai_bots_protection)이 막는다.
-  # 여기에는 Cloudflare 가 AI 로 분류하지 않아 그 기능에 안 걸리는 것만 둔다:
-  # Exa 는 Search Engine Crawler, meta-webindexer 는 Page Preview 로 분류된다 (2026-12 트래픽의 70% 이상)
-  ai_bots = ["exasearchbot", "exauser", "meta-webindexer"]
+  # AI 학습·AI 에이전트는 Cloudflare 관리형 차단(bots/bot_global.hcl)이 막는다.
+  # 여기에는 관리형 차단에 맡길 수 없는 것을 둔다:
+  # - Exa 는 Search Engine Crawler, meta-webindexer 는 Page Preview 로 분류된다 (2026-12 트래픽의 70% 이상)
+  # - AI 전용 검색 봇: 관리형 AI 검색 차단이 Googlebot·Bingbot 까지 막아 허용으로 바꾸고 UA 로 막는다 (2026-12-27).
+  #   Applebot 은 2026-12-25 사용자 결정으로 차단 유지
+  ai_bots = [
+    "exasearchbot", "exauser", "meta-webindexer",
+    "oai-searchbot", "claude-searchbot", "perplexitybot", "amzn-searchbot", "keenablebot", "applebot",
+  ]
 
   # SEO 도구 봇 (2026-12 트래픽의 약 16%)
   seo_bots = [
@@ -61,7 +66,7 @@ locals {
     waf = [
       {
         ref         = "block_ai_bots"
-        description = "Cloudflare 관리형 AI 차단에 안 걸리는 AI 봇 (Exa, meta-webindexer)"
+        description = "관리형 차단에 맡길 수 없는 AI 봇 (Exa, meta-webindexer, AI 전용 검색 봇)"
         expression  = "(${local.ua.ai})${local.except}"
         action      = "block"
         enabled     = true

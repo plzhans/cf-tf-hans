@@ -91,8 +91,8 @@ make tf-test WORKING_DIR=terraform/catalog/modules
 
 - [x] CI 에서 지출 정책 apply 승인 (2026-12-25)
 - [x] Workers Paid 결제 (2026-12-26 확인: 계정 구독에 Workers Paid $5. 나머지는 Free / $0)
-- [ ] 이전 토큰 폐기, 토큰 권한 줄이기 (필요 권한: DEVELOP.md)
-- [ ] Search Console, 네이버 서치어드바이저 수집 테스트
+- [ ] 이전 토큰 폐기, 토큰 권한 줄이기 (필요 권한: DEVELOP.md). 지금 토큰에 API Tokens 권한이 없어 API 로는 못 한다 (2026-12-27). `.env` 의 OLD 토큰 줄은 이미 없음
+- [ ] Search Console, 네이버 서치어드바이저 수집 테스트 (2026-12-27 Security Events 로 확인하다 관리형 AI 검색 차단이 검색엔진을 막는 것을 발견, 수정. 적용 후 다시 확인)
 - [ ] 결정: workers.dev 끄기 (차단 우회 경로), 개발 서버 접근 제한
 
 ## 운영 메모 (README 에서 옮김)
@@ -110,8 +110,9 @@ make tf-test WORKING_DIR=terraform/catalog/modules
 
 ### 봇 차단 상세
 
-- 관리형 (`bots/bot_global.hcl`): `ai_training`, `aisearch`, `ai_user` = block. Googlebot·Bingbot 은 Search Engine 분류라 대상 아님. Bot Fight Mode 는 예외를 줄 수 없어 끔.
-- 직접 규칙 (`rulesets/ruleset_bots.hcl`, Free 5개 중 4개): ① Exa·meta-webindexer ② SEO 분석 봇 UA + SEO 카테고리 ③ 검색엔진·애드센스 UA 인데 `cf.client.bot` 아님 ④ 스크래퍼 UA·빈 UA (api·auth 호스트 제외). 예외 UA 는 `allowed_user_agents`.
+- 관리형 (`bots/bot_global.hcl`): `ai_training`, `ai_user` = block, `aisearch` = disabled. AI 검색 차단은 Googlebot·Bingbot·Yeti·YandexBot 까지 막아서 껐다 (2026-12-24~27 Security Events 에서 Google·Microsoft·NAVER ASN 차단 확인). Bot Fight Mode 는 예외를 줄 수 없어 끔.
+- 검색엔진이 막히는지 확인: Security Events 에서 `Block AI Search bots` / 직접 규칙의 차단 UA 를 본다 (GraphQL `firewallEventsAdaptive`, Free 는 7일).
+- 직접 규칙 (`rulesets/ruleset_bots.hcl`, Free 5개 중 4개): ① Exa·meta-webindexer·AI 전용 검색 봇 (OAI-SearchBot, Claude-SearchBot, PerplexityBot, Amzn-SearchBot, KeenableBot, Applebot) ② SEO 분석 봇 UA + SEO 카테고리 ③ 검색엔진·애드센스 UA 인데 `cf.client.bot` 아님 ④ 스크래퍼 UA·빈 UA (api·auth 호스트 제외). 예외 UA 는 `allowed_user_agents`.
 - 속도 제한 (`ruleset_medifinder.hcl`, Free 1개): 검증 봇 아님 + 경로에 `.` 없음, IP·colo 당 10초 20회 초과 시 10초 차단.
 
 ### 지출 정책 상세
@@ -184,3 +185,4 @@ R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰�
 | 2026-12-25 | Resource Tagging: `resource-tags` 모듈 + `cloudflare.hcl` `default_tags`. dns·rulesets·notifications·r2·workers 에 태그 (plan: 태그 훅 35 add, destroy·replace 없음) |
 | 2026-12-26 | Workers Paid 활성 확인 ($5/월, 나머지 무료). 방침: 추가 비용 없음. README 요금 열 갱신 |
 | 2026-12-27 | 무료 알림 4개 추가 (DDoS, Universal SSL, Security Insights, Passive Origin Monitoring). Web Analytics 는 이미 켜져 있음 확인 |
+| 2026-12-27 | 긴급: 관리형 AI 검색 차단이 Googlebot·Bingbot·Yeti·YandexBot 을 막고 있어 `aisearch` = disabled. AI 전용 검색 봇은 직접 규칙 ① UA 목록으로 |
