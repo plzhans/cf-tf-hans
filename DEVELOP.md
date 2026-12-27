@@ -105,6 +105,8 @@ make tf-test WORKING_DIR=terraform/catalog/modules
 | `*.hvpn.plzhans.com` 레코드 | vpn-infra |
 | plzhans.com 개인 레코드 (www, 메일, GitHub Pages, 인증 TXT 등) | 대시보드 (2026-12-24 결정) |
 | 존 자체 | 조회만 (data) |
+| Web Analytics (두 사이트, 자동 설치) | 대시보드. 이미 켜져 있다 (2026-12-27 확인). Terraform 으로 옮기려면 `cloudflare_web_analytics_site` import |
+| Images 기본 알림 (`Default notification`) | Cloudflare 기본값 |
 
 ### 봇 차단 상세
 
@@ -116,6 +118,11 @@ make tf-test WORKING_DIR=terraform/catalog/modules
 
 - Workers Paid 기본료 $5 는 계산에서 빠진다. Workers, Durable Objects 만 막는다 (KV, R2 는 못 막음). 차단되면 방문자는 1103 오류.
 - provider 미지원([이슈 #7473](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7473))이라 `terraform_data` + REST API 훅 (`spend-policies` 모듈 README). provider 리소스가 생기면 전환: [#1](https://github.com/plzhans/cf-tf-hans/issues/1). 값을 바꾸면 replace 가 정상. 메일은 정책당 한 주소 (`SPEND_ALERT_EMAILS`의 첫 주소).
+
+### 알림 상세
+- `notification_billing.hcl`: 예산 알림 (계정 청구액 달러 기준, `billing_budget_alert`).
+- `notification_global.hcl`: HTTP DDoS 공격, Universal SSL, Security Insights, Passive Origin Monitoring(521). 필터 없음 = 모든 존. 모두 Free 에서 만들어지는 것을 API 로 확인 (2026-12-27, 시험 정책은 지움).
+- 쓰지 않는 것: Billing Usage Alert (제품 사용량 기준, Pro 이상), Incident Alert (Cloudflare 장애 공지, 사용자 결정으로 제외), Workers Observability 알림 (Workers Logs 가 필요하고 포함량 초과 과금).
 
 ### 리소스 태그 상세
 - AWS provider 의 `default_tags` 처럼 `accounts/cloudflare.hcl` 의 `default_tags`(`managed-by=terraform`, `repo=cf-tf-hans`, `unit=<폴더>`)를 모든 유닛에 넘긴다. dns 레코드와 Worker 라우트는 `category=<카테고리>` 를 더한다.
@@ -176,3 +183,4 @@ R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰�
 | 2026-12-25 | README: 폴더 단위 plan 을 별도 명령 대신 `WORKING_DIR` 옵션 설명으로 |
 | 2026-12-25 | Resource Tagging: `resource-tags` 모듈 + `cloudflare.hcl` `default_tags`. dns·rulesets·notifications·r2·workers 에 태그 (plan: 태그 훅 35 add, destroy·replace 없음) |
 | 2026-12-26 | Workers Paid 활성 확인 ($5/월, 나머지 무료). 방침: 추가 비용 없음. README 요금 열 갱신 |
+| 2026-12-27 | 무료 알림 4개 추가 (DDoS, Universal SSL, Security Insights, Passive Origin Monitoring). Web Analytics 는 이미 켜져 있음 확인 |
