@@ -191,3 +191,4 @@ R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰�
 | 2026-12-27 | Epochal-Search·Epochal-User 차단 추가 (AI 에이전트용 검색 API 크롤러, 사용자 결정) |
 | 2026-12-27 | 결정: workers.dev 유지 |
 | 2026-12-27 | 봇 기준 변경: 유입을 만드는 봇 허용. AI 검색·AI 에이전트·Applebot 허용 (`aisearch`·`ai_user` = disabled), AI 학습만 관리형 차단. 직접 규칙 ① 은 Exa·meta-webindexer·Epochal-Search·KeenableBot |
+| 2026-12-27 | CI apply (실행 52058008751, 사용자 요청으로 승인): 봇 기준 변경, 알림 4개, 태그 39곳 (알림 정책 5 포함), spend sensitive. 적용 후 bots plan no changes, API 로 값 확인 |
