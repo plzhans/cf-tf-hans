@@ -111,9 +111,10 @@ make tf-test WORKING_DIR=terraform/catalog/modules
 
 ### 봇 차단 상세
 
-- 관리형 (`bots/bot_global.hcl`): `ai_training`, `ai_user` = block, `aisearch` = disabled. AI 검색 차단은 Googlebot·Bingbot·Yeti·YandexBot 까지 막아서 껐다 (2026-12-24~27 Security Events 에서 Google·Microsoft·NAVER ASN 차단 확인). Bot Fight Mode 는 예외를 줄 수 없어 끔.
+- 기준 (2026-12-27 사용자 결정): 사이트로 유입을 만드는 봇은 허용, 유입 없이 가져가기만 하는 봇은 차단. 검색엔진·AI 검색·AI 에이전트·Applebot 허용, AI 학습·AI용 검색 API·SEO 도구·스크래퍼 차단.
+- 관리형 (`bots/bot_global.hcl`): `ai_training` = block, `aisearch`·`ai_user` = disabled. AI 검색 차단은 Googlebot·Bingbot·Yeti·YandexBot 까지 막았다 (2026-12-24~27 Security Events, Google·Microsoft·NAVER ASN). Bot Fight Mode 는 예외를 줄 수 없어 끔.
 - 검색엔진이 막히는지 확인: Security Events 에서 `Block AI Search bots` / 직접 규칙의 차단 UA 를 본다 (GraphQL `firewallEventsAdaptive`, Free 는 7일).
-- 직접 규칙 (`rulesets/ruleset_bots.hcl`, Free 5개 중 4개): ① Exa·meta-webindexer·AI 전용 검색 봇 (OAI-SearchBot, Claude-SearchBot, PerplexityBot, Amzn-SearchBot, KeenableBot, Epochal, Applebot) ② SEO 분석 봇 UA + SEO 카테고리 ③ 검색엔진·애드센스 UA 인데 `cf.client.bot` 아님 ④ 스크래퍼 UA·빈 UA (api·auth 호스트 제외). 예외 UA 는 `allowed_user_agents`.
+- 직접 규칙 (`rulesets/ruleset_bots.hcl`, Free 5개 중 4개): ① Exa·meta-webindexer·Epochal-Search·KeenableBot ② SEO 분석 봇 UA + SEO 카테고리 ③ 검색엔진·애드센스 UA 인데 `cf.client.bot` 아님 ④ 스크래퍼 UA·빈 UA (api·auth 호스트 제외). 예외 UA 는 `allowed_user_agents`.
 - 속도 제한 (`ruleset_medifinder.hcl`, Free 1개): 검증 봇 아님 + 경로에 `.` 없음, IP·colo 당 10초 20회 초과 시 10초 차단.
 
 ### 지출 정책 상세
@@ -189,3 +190,4 @@ R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰�
 | 2026-12-27 | 긴급: 관리형 AI 검색 차단이 Googlebot·Bingbot·Yeti·YandexBot 을 막고 있어 `aisearch` = disabled. AI 전용 검색 봇은 직접 규칙 ① UA 목록으로 |
 | 2026-12-27 | Epochal-Search·Epochal-User 차단 추가 (AI 에이전트용 검색 API 크롤러, 사용자 결정) |
 | 2026-12-27 | 결정: workers.dev 유지 |
+| 2026-12-27 | 봇 기준 변경: 유입을 만드는 봇 허용. AI 검색·AI 에이전트·Applebot 허용 (`aisearch`·`ai_user` = disabled), AI 학습만 관리형 차단. 직접 규칙 ① 은 Exa·meta-webindexer·Epochal-Search·KeenableBot |

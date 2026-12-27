@@ -21,17 +21,12 @@ locals {
   adsense = ["mediapartners-google", "adsbot-google", "google-display-ads-bot"]
 
   # ---- 차단
-  # AI 학습·AI 에이전트는 Cloudflare 관리형 차단(bots/bot_global.hcl)이 막는다.
-  # 여기에는 관리형 차단에 맡길 수 없는 것을 둔다:
+  # AI 학습은 Cloudflare 관리형 차단(bots/bot_global.hcl)이 막는다. AI 검색·AI 에이전트는 유입이 생겨 허용 (2026-12-27).
+  # 여기에는 유입 없이 가져가기만 하는데 관리형 차단에 안 걸리는 것을 둔다:
   # - Exa 는 Search Engine Crawler, meta-webindexer 는 Page Preview 로 분류된다 (2026-12 트래픽의 70% 이상)
-  # - AI 전용 검색 봇: 관리형 AI 검색 차단이 Googlebot·Bingbot 까지 막아 허용으로 바꾸고 UA 로 막는다 (2026-12-27).
-  #   Applebot 은 2026-12-25 사용자 결정으로 차단 유지
-  ai_bots = [
-    "exasearchbot", "exauser", "meta-webindexer",
-    "oai-searchbot", "claude-searchbot", "perplexitybot", "amzn-searchbot", "keenablebot", "applebot",
-    # Epochal (미국 Epochal, Inc.): AI 에이전트용 검색 API 의 크롤러. Cloudflare 분류 AI Search, Oracle Cloud 에서 옴 (2026-12-27 확인)
-    "epochal-search", "epochal-user",
-  ]
+  # - Epochal-Search: AI 에이전트용 검색 API(미국 Epochal, Inc.) 크롤러. Cloudflare 분류 AI Search, Oracle Cloud 에서 옴
+  # - KeenableBot: 정체가 불분명한 AI 크롤러
+  ai_bots = ["exasearchbot", "exauser", "meta-webindexer", "epochal-search", "keenablebot"]
 
   # SEO 도구 봇 (2026-12 트래픽의 약 16%)
   seo_bots = [
@@ -68,7 +63,7 @@ locals {
     waf = [
       {
         ref         = "block_ai_bots"
-        description = "관리형 차단에 맡길 수 없는 AI 봇 (Exa, meta-webindexer, AI 전용 검색 봇)"
+        description = "유입 없이 가져가는 AI 봇 (Exa, meta-webindexer, Epochal 등)"
         expression  = "(${local.ua.ai})${local.except}"
         action      = "block"
         enabled     = true

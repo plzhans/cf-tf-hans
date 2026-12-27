@@ -44,8 +44,8 @@
 
 | 대상 | 방법 | 범위 |
 |---|---|---|
-| AI 학습·에이전트 봇 | Cloudflare 관리형 차단 | 전체 |
-| AI 검색 봇, Exa, meta-webindexer, SEO 분석 봇, 검색엔진 사칭, 스크래퍼 | WAF 커스텀 규칙 | 전체 |
+| AI 학습 봇 | Cloudflare 관리형 차단 | 전체 |
+| AI용 검색 API(Exa, Epochal 등), meta-webindexer, SEO 분석 봇, 검색엔진 사칭, 스크래퍼 | WAF 커스텀 규칙 | 전체 |
 | 과도한 요청 (IP당 10초 20회 초과) | 속도 제한 | medifinder.kr |
 | 비용 초과 | 예산 알림 ($6~100), 지출 정책 (Workers 초과 요금 1센트부터 차단) | 계정 |
 
