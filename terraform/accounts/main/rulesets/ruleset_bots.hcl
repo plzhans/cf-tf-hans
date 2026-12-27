@@ -29,6 +29,8 @@ locals {
   ai_bots = [
     "exasearchbot", "exauser", "meta-webindexer",
     "oai-searchbot", "claude-searchbot", "perplexitybot", "amzn-searchbot", "keenablebot", "applebot",
+    # Epochal (미국 Epochal, Inc.): AI 에이전트용 검색 API 의 크롤러. Cloudflare 분류 AI Search, Oracle Cloud 에서 옴 (2026-12-27 확인)
+    "epochal-search", "epochal-user",
   ]
 
   # SEO 도구 봇 (2026-12 트래픽의 약 16%)
