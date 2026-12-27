@@ -193,3 +193,4 @@ R2 state 키는 별도 토큰 `cf-tf-hans-state-r2` (버킷 하나 읽기·쓰�
 | 2026-12-27 | 봇 기준 변경: 유입을 만드는 봇 허용. AI 검색·AI 에이전트·Applebot 허용 (`aisearch`·`ai_user` = disabled), AI 학습만 관리형 차단. 직접 규칙 ① 은 Exa·meta-webindexer·Epochal-Search·KeenableBot |
 | 2026-12-27 | CI apply (실행 52058008751, 사용자 요청으로 승인): 봇 기준 변경, 알림 4개, 태그 39곳 (알림 정책 5 포함), spend sensitive. 적용 후 bots plan no changes, API 로 값 확인 |
 | 2026-12-27 | 공개 저장소 점검: 계정 ID 가 Variables 라 CI 로그(env, plan 의 account_id·scope_id)에 그대로 찍혀 Secrets 로 옮김. 저장소 파일·이력에는 계정 ID·IP·메일 없음 (커밋 작성자 메일 제외). output 에 민감값 없음 (spend `live` 는 sensitive) |
+| 2026-12-27 | 예전 CI 실행 20개 삭제 (로그에 계정 ID). git 이력의 작성자·커미터 메일을 GitHub noreply 주소로 바꿔 강제 push, 이 저장소 git 메일 설정도 noreply |
